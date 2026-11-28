@@ -6,9 +6,10 @@
 // and click-outside-to-close automatically — that's why we use it instead of a
 // hand-rolled St.Widget popup (which kept breaking the grab state).
 //
-// Opening at the cursor (Windows-style) uses the _cursorActor trick from
-// clipboard-indicator: a 1x1 invisible actor we move to the pointer and set as
-// the menu's sourceActor right before opening.
+// Opening at the cursor (Windows-style) uses a 1x1 invisible _cursorActor
+// moved to the clamped target position and set as the menu's sourceActor right
+// before opening, while locking BoxPointer's arrow side to St.Side.TOP so
+// BoxPointer never double-flips the popup upward when near the bottom edge.
 
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
@@ -16,7 +17,6 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
-import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import { POPUP_WIDTH, POPUP_MAX_HEIGHT } from './constants.js';
 import { WinvContent } from './winvView.js';
@@ -24,9 +24,13 @@ import { WinvContent } from './winvView.js';
 export const WinVIndicator = GObject.registerClass({
     GTypeName: 'WinVIndicator',
 }, class WinVIndicator extends PanelMenu.Button {
-    _init() {
+    _init(onActivate) {
         // 0.5 = center-aligned; nameText for a11y. dontCreateMenu=false (default).
         super._init(0.5, 'WinV');
+        // Both the GNOME 50 click gesture and older PanelMenu event handlers
+        // call toggle(). Route that one entry point through our lazy launcher;
+        // a second button-press handler races the native gesture.
+        this.menu.toggle = () => onActivate();
 
         this.add_child(new St.Icon({
             icon_name: 'edit-paste-symbolic',
@@ -38,21 +42,74 @@ export const WinVIndicator = GObject.registerClass({
         this._cursorActor = new Clutter.Actor({ opacity: 0, width: 1, height: 1 });
         Main.uiGroup.add_child(this._cursorActor);
 
+        // Prevent BoxPointer from flipping St.Side.TOP -> St.Side.BOTTOM when
+        // anchored to _cursorActor: we already clamp _cursorActor inside the
+        // monitor work area, and an extra flip throws the popup hundreds of
+        // pixels above a cursor near the bottom edge of the screen.
+        const boxPointer = this.menu._boxPointer;
+        if (boxPointer && typeof boxPointer._calculateArrowSide === 'function') {
+            this._origCalculateArrowSide = boxPointer._calculateArrowSide;
+            boxPointer._calculateArrowSide = arrowSide => {
+                if (this.menu?.sourceActor === this._cursorActor)
+                    return St.Side.TOP;
+                return this._origCalculateArrowSide.call(boxPointer, arrowSide);
+            };
+        }
+
         // On close, restore the sourceActor to the button itself so the menu
         // doesn't try to position relative to a stale cursor location next time.
-        this.menu.connect('open-state-changed', (_m, isOpen) => {
-            if (!isOpen) this.menu.sourceActor = this;
+        this._menuOpenStateId = this.menu.connect('open-state-changed', (_m, isOpen) => {
+            if (!isOpen) {
+                this.menu.sourceActor = this;
+                const focus = global.stage.get_key_focus();
+                if (focus && this.menu?.actor?.contains(focus)) global.stage.set_key_focus(null);
+            }
         });
 
         this._content = null;  // built lazily on first open
+        this.menu.box.add_style_class_name('winv-popup');
+        this.menu.actor.add_style_class_name('winv-boxpointer');
+        this.menu.setSourceAlignment(0);
+        this.menu._arrowAlignment = 0;
     }
 
     // Build (or rebuild) the menu contents: header + tab bar + shared search +
     // content area. Called once on first open.
     _ensureContent(context) {
         if (this._content) return;
-        this._content = new WinvContent(context);
-        this._content.buildInto(this.menu);
+        const content = new WinvContent(context);
+        try {
+            content.buildInto(this.menu);
+            this._content = content;
+        } catch (e) {
+            content.destroy();
+            this.menu.box.destroy_all_children();
+            throw e;
+        }
+    }
+
+    _placeCursorAnchor(px, py, area, scale, openAtCursor, fallbackW, fallbackH) {
+        const [, , natW, natH] = this.menu.actor.get_preferred_size();
+        const popupW = natW > 0 ? natW : fallbackW;
+        const popupH = natH > 0 ? natH : fallbackH;
+        const margin = 8 * scale;
+
+        let targetX, targetY;
+        if (openAtCursor) {
+            const maxX = Math.max(area.x + margin, area.x + area.width - popupW - margin);
+            const maxY = Math.max(area.y + margin, area.y + area.height - popupH - margin);
+            targetX = Math.max(area.x + margin, Math.min(px, maxX));
+            targetY = Math.max(area.y + margin, Math.min(py, maxY));
+        } else {
+            targetX = area.x + (area.width - popupW) / 2;
+            targetY = area.y + (area.height - popupH) / 2;
+        }
+
+        // With St.Side.TOP and zero gap/rise, BoxPointer places resY at
+        // sourceBottomRight.y = anchorY + _cursorActor.height (1).
+        const anchorX = Math.round(targetX);
+        const anchorY = Math.max(area.y, Math.round(targetY) - 1);
+        this._cursorActor.set_position(anchorX, anchorY);
     }
 
     // Open the menu at the pointer with the given tab selected.
@@ -64,31 +121,38 @@ export const WinVIndicator = GObject.registerClass({
         // Constraints go on this.menu.box (the inner St.BoxLayout that holds
         // the menu items), NOT on the BoxPointer — it sizes itself around .bin
         // so actor-level constraints don't propagate.
-        const monitor = Main.layoutManager.currentMonitor;
-        const fixedHeight = Math.min(POPUP_MAX_HEIGHT, monitor.height - 24);
+        const [px, py] = global.get_pointer();
+        const monitor = Main.layoutManager.monitors.find(m =>
+            px >= m.x && px < m.x + m.width && py >= m.y && py < m.y + m.height)
+            ?? Main.layoutManager.primaryMonitor;
+        if (!monitor) return;
+        this._workArea = Main.layoutManager.getWorkAreaForMonitor(monitor.index);
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const fixedHeight = Math.min(POPUP_MAX_HEIGHT, this._workArea.height / scale - 16);
+        const fixedWidth = Math.min(POPUP_WIDTH, this._workArea.width / scale - 16);
         this.menu.box.set_style(
-            `min-width: ${POPUP_WIDTH}px; max-width: ${POPUP_WIDTH}px;` +
+            `min-width: ${fixedWidth}px; max-width: ${fixedWidth}px;` +
             `min-height: ${fixedHeight}px; max-height: ${fixedHeight}px;`);
 
-        // Position the popup at the cursor (Windows-style) by repointing the
-        // sourceActor. Clamp the anchor point so the popup won't open with its
-        // bottom past the screen edge (which would push it off-screen).
-        if (context.settings.get_boolean('open-at-cursor')) {
-            const [px, py] = global.get_pointer();
-            // The menu opens with its top-left at the sourceActor, so if the
-            // cursor is near the bottom edge, anchor higher up.
-            const anchorY = Math.min(py, monitor.y + monitor.height - fixedHeight - 8);
-            const anchorX = Math.min(px, monitor.x + monitor.width - POPUP_WIDTH - 8);
-            this._cursorActor.set_position(Math.max(anchorX, monitor.x + 8),
-                                           Math.max(anchorY, monitor.y + 8));
-            this.menu.sourceActor = this._cursorActor;
-        }
+        const openAtCursor = context.settings.get_boolean('open-at-cursor');
+        const fallbackW = fixedWidth * scale;
+        const fallbackH = fixedHeight * scale;
 
+        if (this.menu._boxPointer?.updateArrowSide)
+            this.menu._boxPointer.updateArrowSide(St.Side.TOP);
+
+        this._placeCursorAnchor(px, py, this._workArea, scale, openAtCursor, fallbackW, fallbackH);
+        this.menu.sourceActor = this._cursorActor;
         this.menu.open();
+
+        // Re-clamp with the exact post-open BoxPointer preferred size (handles
+        // first open when theme borders/margins were not yet realized).
+        this._placeCursorAnchor(px, py, this._workArea, scale, openAtCursor, fallbackW, fallbackH);
+        this.menu._boxPointer?.setPosition(this._cursorActor, 0);
     }
 
     close() {
-        if (this.menu.isOpen) this.menu.close();
+        if (this.menu.isOpen) this.menu.close(0);
     }
 
     get isOpen() { return this.menu.isOpen; }
@@ -102,6 +166,23 @@ export const WinVIndicator = GObject.registerClass({
         this._content?.setEmojiData(data);
     }
 
+    refreshRecentEmojis() { this._content?.refreshRecentEmojis(); }
+
+    moveBy(dx, dy) {
+        if (!this.isOpen || !this._workArea) return;
+        const area = this._workArea;
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const margin = 8 * scale;
+        const [x, y] = this.menu.actor.get_transformed_position();
+        const [anchorX, anchorY] = this._cursorActor.get_position();
+        const nextX = Math.max(area.x + margin,
+            Math.min(x + dx, area.x + area.width - this.menu.actor.width - margin));
+        const nextY = Math.max(area.y + margin,
+            Math.min(y + dy, area.y + area.height - this.menu.actor.height - margin));
+        this._cursorActor.set_position(anchorX + nextX - x, anchorY + nextY - y);
+        this.menu._boxPointer.setPosition(this._cursorActor, 0);
+    }
+
     // Public read access to the active tab, forwarded to the content. Returns
     // undefined before the content is built (extension.js only uses this when
     // the menu is open, so _content is guaranteed to exist there).
@@ -112,6 +193,14 @@ export const WinVIndicator = GObject.registerClass({
     switchTab(tabId) { this._content?.switchTab(tabId); }
 
     destroy() {
+        if (this._origCalculateArrowSide && this.menu?._boxPointer) {
+            this.menu._boxPointer._calculateArrowSide = this._origCalculateArrowSide;
+            this._origCalculateArrowSide = null;
+        }
+        if (this._menuOpenStateId && this.menu) {
+            this.menu.disconnect(this._menuOpenStateId);
+            this._menuOpenStateId = null;
+        }
         if (this._content) { this._content.destroy(); this._content = null; }
         if (this._cursorActor) {
             Main.uiGroup.remove_child(this._cursorActor);

@@ -15,37 +15,97 @@ export default class WinVPrefs extends ExtensionPreferences {
         const settings = this.getSettings();
         window._settings = settings;
 
+        const signalIds = [];
+        let activeCancel = null;
+        const cancelActiveCapture = (restoreLabel = true) => {
+            const fn = activeCancel;
+            activeCancel = null;
+            fn?.(restoreLabel);
+        };
+        const setActiveCapture = fn => {
+            cancelActiveCapture();
+            activeCancel = fn;
+        };
+        const clearActiveCapture = fn => {
+            if (activeCancel === fn)
+                activeCancel = null;
+        };
+
         const page = new Adw.PreferencesPage({ title: _('WinV'), icon_name: 'edit-paste-symbolic' });
 
-        this._buildShortcuts(page, settings);
+        this._buildShortcuts(page, settings, signalIds, setActiveCapture, clearActiveCapture, cancelActiveCapture);
         this._buildBehaviour(page, settings);
 
         window.add(page);
+        let cleanedUp = false;
+        const cleanup = (restoreLabel = true) => {
+            if (cleanedUp) return;
+            cleanedUp = true;
+            cancelActiveCapture(restoreLabel);
+            for (const id of signalIds)
+                settings.disconnect(id);
+            signalIds.length = 0;
+            window._settings = null;
+        };
+        window.connect('close-request', () => {
+            cleanup(true);
+            return false;
+        });
+        window.connect('destroy', () => cleanup(false));
     }
 
-    _buildShortcuts(page, settings) {
-        const group = new Adw.PreferencesGroup({ title: _('Atalhos') });
+    _buildShortcuts(page, settings, signalIds, setActiveCapture, clearActiveCapture, cancelActiveCapture) {
+        const group = new Adw.PreferencesGroup({ title: _('Shortcuts') });
 
         const enableKeys = new Adw.SwitchRow({
-            title: _('Ativar atalhos'),
-            subtitle: _('Liga/desliga Win+V e Win+. globalmente'),
+            title: _('Enable shortcuts'),
         });
+        const formatAccelLabel = prefKey => {
+            const val = settings.get_strv(prefKey)[0];
+            if (!val) return null;
+            const [ok, keyval, mods] = Gtk.accelerator_parse(val);
+            return ok ? Gtk.accelerator_get_label(keyval, mods) : val;
+        };
+        const updateSubtitle = () => {
+            const clipLabel = formatAccelLabel(Prefs.CLIPBOARD_KEYBINDING);
+            const emojiLabel = formatAccelLabel(Prefs.EMOJI_KEYBINDING);
+            if (clipLabel && emojiLabel) {
+                enableKeys.set_subtitle(
+                    _('Enable or disable %s and %s globally')
+                        .replace('%s', () => clipLabel)
+                        .replace('%s', () => emojiLabel),
+                );
+            } else {
+                enableKeys.set_subtitle(_('Enable or disable WinV keyboard shortcuts globally'));
+            }
+        };
+        updateSubtitle();
+        signalIds.push(settings.connect(`changed::${Prefs.CLIPBOARD_KEYBINDING}`, updateSubtitle));
+        signalIds.push(settings.connect(`changed::${Prefs.EMOJI_KEYBINDING}`, updateSubtitle));
         group.add(enableKeys);
 
         const clipRow = this._makeShortcutRow(
-            _('Abrir histórico (Win+V)'),
-            _('Clique e pressione o atalho desejado'),
+            _('Open clipboard history'),
+            _('Click and press the desired shortcut'),
         );
-        const clipBtn = this._makeShortcutButton(settings, Prefs.CLIPBOARD_KEYBINDING, clipRow);
+        const clipBtn = this._makeShortcutButton(
+            settings, Prefs.CLIPBOARD_KEYBINDING, clipRow,
+            signalIds, setActiveCapture, clearActiveCapture, cancelActiveCapture,
+        );
         clipRow.add_suffix(clipBtn);
+        clipRow.set_activatable_widget(clipBtn);
         group.add(clipRow);
 
         const emojiRow = this._makeShortcutRow(
-            _('Abrir emojis (Win+.)'),
-            _('Clique e pressione o atalho desejado'),
+            _('Open emoji picker'),
+            _('Click and press the desired shortcut'),
         );
-        const emojiBtn = this._makeShortcutButton(settings, Prefs.EMOJI_KEYBINDING, emojiRow);
+        const emojiBtn = this._makeShortcutButton(
+            settings, Prefs.EMOJI_KEYBINDING, emojiRow,
+            signalIds, setActiveCapture, clearActiveCapture, cancelActiveCapture,
+        );
         emojiRow.add_suffix(emojiBtn);
+        emojiRow.set_activatable_widget(emojiBtn);
         group.add(emojiRow);
 
         page.add(group);
@@ -59,7 +119,7 @@ export default class WinVPrefs extends ExtensionPreferences {
 
     // Manual key capture so the user can press Super+V (a plain accelerator
     // label can't capture a chord). Robust against modifiers-only presses.
-    _makeShortcutButton(settings, prefKey, row) {
+    _makeShortcutButton(settings, prefKey, _row, signalIds, setActiveCapture, clearActiveCapture, cancelActiveCapture) {
         const button = new Gtk.Button({ has_frame: false, valign: Gtk.Align.CENTER });
 
         const refresh = () => {
@@ -72,27 +132,40 @@ export default class WinVPrefs extends ExtensionPreferences {
                     button.set_label(val);
                 }
             } else {
-                button.set_label(_('Desativado'));
+                button.set_label(_('Disabled'));
             }
         };
         refresh();
 
-        settings.connect(`changed::${prefKey}`, refresh);
+        signalIds.push(settings.connect(`changed::${prefKey}`, refresh));
+
+        let activeEc = null;
+        let activeKeyId = 0;
+
+        const finish = (restoreLabel = true) => {
+            if (activeEc) {
+                if (activeKeyId)
+                    activeEc.disconnect(activeKeyId);
+                button.remove_controller(activeEc);
+                activeEc = null;
+                activeKeyId = 0;
+            }
+            clearActiveCapture(finish);
+            if (restoreLabel)
+                refresh();
+        };
 
         button.connect('clicked', () => {
-            button.set_label(_('Pressione o atalho…'));
+            cancelActiveCapture();
+            setActiveCapture(finish);
+            button.set_label(_('Press shortcut…'));
             const ec = new Gtk.EventControllerKey({
                 propagation_phase: Gtk.PropagationPhase.CAPTURE,
             });
+            activeEc = ec;
             button.add_controller(ec);
 
-            const finish = (restoreCursor = true) => {
-                ec.disconnect(id);
-                button.remove_controller(ec);
-                if (restoreCursor) refresh();
-            };
-
-            const id = ec.connect('key-pressed', (_ec, keyval, keycode, mask) => {
+            activeKeyId = ec.connect('key-pressed', (_ec, keyval, keycode, mask) => {
                 // Strip Caps/NumLock noise.
                 const mods = mask & Gtk.accelerator_get_default_mod_mask();
 
@@ -106,17 +179,28 @@ export default class WinVPrefs extends ExtensionPreferences {
                     }
                 }
 
+                // Normalize shifted punctuation (e.g. Super+Shift+. -> period instead of greater)
+                // so saved accelerators and GTK labels match '<Super><Shift>period'.
+                let captureKeyval = keyval;
+                if ((mods & Gdk.ModifierType.SHIFT_MASK) && keyval === Gdk.keyval_to_lower(keyval)) {
+                    const display = button.get_display() ?? Gdk.Display.get_default();
+                    const layout = ec.get_current_event()?.get_layout?.() ?? 0;
+                    const [ok, baseKeyval] = display?.translate_key(keycode, mods & ~Gdk.ModifierType.SHIFT_MASK, layout) ?? [false, 0];
+                    if (ok && (baseKeyval === Gdk.KEY_period || baseKeyval === Gdk.KEY_comma || baseKeyval === Gdk.KEY_semicolon))
+                        captureKeyval = baseKeyval;
+                }
+
                 // Require a real key (not modifiers alone): a valid accelerator
                 // needs a non-modifier keyval. Gtk.accelerator_valid checks that.
-                const accel = Gtk.accelerator_name_with_keycode(null, keyval, keycode, mods);
-                if (accel && Gtk.accelerator_valid(keyval, mods)) {
+                const accel = Gtk.accelerator_name_with_keycode(button.get_display(), captureKeyval, keycode, mods);
+                if (accel && Gtk.accelerator_valid(captureKeyval, mods)) {
                     settings.set_strv(prefKey, [accel]);
                     finish(true);
                     return true;
                 }
 
                 // Otherwise it's a modifier alone — keep listening.
-                button.set_label(_('Pressione o atalho…'));
+                button.set_label(_('Press shortcut…'));
                 return true;
             });
         });
@@ -124,31 +208,29 @@ export default class WinVPrefs extends ExtensionPreferences {
     }
 
     _buildBehaviour(page, settings) {
-        const group = new Adw.PreferencesGroup({ title: _('Comportamento') });
+        const group = new Adw.PreferencesGroup({ title: _('Behavior') });
 
         const historySize = new Adw.SpinRow({
-            title: _('Tamanho do histórico'),
-            subtitle: _('Número máximo de itens guardados'),
+            title: _('History size'),
+            subtitle: _('Maximum number of items kept'),
             adjustment: new Gtk.Adjustment({
                 lower: 5, upper: 500, step_increment: 5, page_increment: 25, value: 50,
             }),
         });
         group.add(historySize);
 
-        const rows = {};
         const addSwitch = (key, title, subtitle = null) => {
             const row = new Adw.SwitchRow({ title, subtitle });
             settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
             group.add(row);
-            rows[key] = row;
         };
 
-        addSwitch(Prefs.CACHE_IMAGES, _('Guardar imagens'), _('Inclui screenshots e imagens copiadas'));
-        addSwitch(Prefs.PASTE_ON_SELECT, _('Colar automaticamente'), _('Simula Ctrl+V no app focado ao selecionar um item'));
-        addSwitch(Prefs.MOVE_ITEM_FIRST, _('Mover reusado para o topo'));
-        addSwitch(Prefs.CONFIRM_CLEAR, _('Confirmar ao limpar tudo'));
-        addSwitch(Prefs.STRIP_TEXT, _('Remover espaços do texto copiado'));
-        addSwitch(Prefs.OPEN_AT_CURSOR, _('Abrir popup no cursor'), _('Desligue para abrir centralizado'));
+        addSwitch(Prefs.CACHE_IMAGES, _('Save images'), _('Include screenshots and copied images'));
+        addSwitch(Prefs.PASTE_ON_SELECT, _('Paste automatically'), _('Simulate Ctrl+V in the focused app when selecting an item'));
+        addSwitch(Prefs.MOVE_ITEM_FIRST, _('Move reused item to top'));
+        addSwitch(Prefs.CONFIRM_CLEAR, _('Confirm before clearing all'));
+        addSwitch(Prefs.STRIP_TEXT, _('Trim whitespace from copied text'));
+        addSwitch(Prefs.OPEN_AT_CURSOR, _('Open popup at cursor'), _('Turn off to open centered on screen'));
 
         settings.bind(Prefs.HISTORY_SIZE, historySize, 'value', Gio.SettingsBindFlags.DEFAULT);
 

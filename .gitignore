@@ -17,3 +17,10 @@ locale/
 public/linkedin-post.md
 public/medium-post.md
 winv@peterson047.github.io.zip
+
+# Release build artifacts
+dist/
+
+# Local collaboration state
+.project/
+.agents/

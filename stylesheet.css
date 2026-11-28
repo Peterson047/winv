@@ -1,249 +1,207 @@
-/*
- * WinV stylesheet — minimalist, Windows 11 inspired.
- *
- * Theme-adaptive: we layer on top of St's native classes (.popup-menu-content,
- * .search-entry, .popup-menu-icon) so the popup automatically matches the
- * active shell theme (light/dark). We only tune spacing, rounding and sizes.
- */
-
-/* ===== Popup container =====
- * The PopupMenu content box. We tighten it and round the corners. */
-.winv-popup {
-    border-radius: 10px;
-}
-
-/* ===== Top bar (tab icons + actions) — also the drag handle ===== */
-.winv-topbar {
-    padding: 4px 6px;
-    spacing: 2px;
-}
-
-/* ===== Icon tabs (Clipboard | Emoji) =====
- * Minimalist: flat icon buttons with a subtle underline when active. */
-.winv-tab-icon {
-    border-radius: 6px;
-    padding: 6px;
-    min-width: 30px;
-    min-height: 30px;
-}
-
-.winv-tab-icon:checked {
-    /* underline accent like Windows 11 */
-    background-color: rgba(128, 128, 128, 0.18);
-}
-
-.winv-tab-icon:hover {
-    background-color: rgba(128, 128, 128, 0.12);
-}
-
-/* ===== Header action buttons (settings, close) ===== */
-.winv-header-btn {
-    border-radius: 6px;
-    min-width: 26px;
-    min-height: 26px;
-    padding: 4px;
-}
-
-/* The title is the drag handle: hint that it's movable. */
-.winv-drag-handle {
-}
-
-.winv-drag-handle:dragging {
-}
-
-/* ===== Search entry ===== */
-.winv-search {
-    margin: 4px 6px;
-    border-radius: 8px;
-}
-
-/* ===== Inner tabs row ("Tudo" / "Fixado") ===== */
-.winv-tabs {
-    padding: 0 6px 4px 6px;
-    spacing: 4px;
-}
-
-.winv-tab {
-    border-radius: 999px;
-    padding: 3px 12px;
-    font-size: 10pt;
-    font-weight: 600;
-    transition-duration: 100ms;
-}
-
-.winv-tab:hover {
-    background-color: rgba(128, 128, 128, 0.12);
-}
-
-.winv-tab:checked {
-    background-color: rgba(128, 128, 128, 0.20);
-}
-
-/* ===== Clear-all button (discreet, top-right of clipboard) ===== */
-.winv-clear-all {
-    padding: 3px 10px;
-    border-radius: 6px;
-    font-size: 10pt;
-}
-
-.winv-clear-all:hover {
-    background-color: rgba(128, 128, 128, 0.12);
-}
-
-/* ===== History list / scroll area =====
- * The ScrollView fills the popup's fixed-height content area and scrolls when
- * content overflows. y_expand makes it take the remaining vertical space. */
-.winv-scroll {
-    padding: 0 2px;
-}
-
-/* ===== A single history row =====
- * Clean: small icon/thumbnail, text preview, then time + tiny action buttons.
- * The row is an St.Button whose child is a horizontal .winv-row-inner box. */
-.winv-row {
-    padding: 7px 10px;
-    border-radius: 7px;
-}
-
-.winv-row-inner {
-    spacing: 8px;
-}
-
-.winv-row:hover {
-    background-color: rgba(128, 128, 128, 0.12);
-}
-
-.winv-row:focus {
-    background-color: rgba(128, 128, 128, 0.12);
-}
-
-.winv-row:checked {
-    background-color: rgba(128, 128, 128, 0.18);
-}
-
-.winv-row-preview {
-}
-
-.winv-meta {
-    /* Fixed-width right cluster: time + pin + delete. Spacing tight so the
-     * buttons stay aligned regardless of preview text length. */
-    spacing: 4px;
-}
-
-.winv-time {
-    font-size: 9pt;
-    opacity: 0.6;
-    min-width: 32px; /* fixed so the column doesn't jitter as times change */
-}
-
-/* Tiny action buttons (pin, delete) — fixed size so they never shift. */
-.winv-action-btn {
-    border-radius: 5px;
-    min-width: 22px;
-    min-height: 22px;
-    padding: 3px;
-    opacity: 0.55;
-    transition-duration: 80ms;
-}
-
-.winv-action-btn:hover,
-.winv-action-btn:focus {
-    opacity: 1.0;
-    background-color: rgba(128, 128, 128, 0.18);
-}
-
-.winv-thumb {
-    border-radius: 5px;
-    min-width: 36px;
-    min-height: 36px;
-}
-
-/* ===== Empty state ===== */
-.winv-empty {
-    padding: 36px 20px;
-    text-align: center;
-}
-
-.winv-empty-title {
-    font-size: 12pt;
-    font-weight: 700;
-    opacity: 0.8;
-}
-
-.winv-empty-hint {
-    font-size: 10pt;
-    opacity: 0.5;
-    padding-top: 8px;
-}
-
-/* ===== Emoji grid ===== */
-.winv-emoji-grid-wrapper {
-    padding: 4px;
-}
-
-.winv-emoji-grid {
-    padding: 4px 2px;
-    spacing: 2px;
-}
-
-.winv-emoji-group-title {
-    font-size: 9pt;
-    font-weight: 700;
-    opacity: 0.5;
-    padding: 8px 4px 4px 8px;
-}
-
-.winv-emoji-cell {
-    border-radius: 7px;
-    min-width: 38px;
-    min-height: 38px;
-    font-size: 19pt;
-}
-
-.winv-emoji-cell:hover,
-.winv-emoji-cell:focus {
-    background-color: rgba(128, 128, 128, 0.22);
-}
-
-/* ===== Emoji recent row (top) ===== */
-.winv-recent-row {
-    padding: 6px 6px 2px 6px;
-    spacing: 2px;
-}
-
-/* ===== Emoji category bar =====
- * Wrapped in a horizontal ScrollView: the nine category buttons scroll rather
- * than overflow when the popup is narrow. The inner bar keeps a fixed natural
- * width; the scroll clips it to the popup width. */
-.winv-category-scroll {
+/* Native St layout, with the supplied Mac screenshots as the visual reference. */
+.winv-boxpointer,
+.winv-actions-popover {
+    -arrow-rise: 0px;
+    -arrow-base: 0px;
+    -arrow-border-radius: 0px;
+    -boxpointer-gap: 0px;
+    -arrow-background-color: transparent;
+    -arrow-border-color: transparent;
+    -arrow-border-width: 0px;
+    margin: 0;
     padding: 0;
 }
 
-.winv-category-bar {
-    padding: 4px 6px;
-    spacing: 2px;
+.winv-popup {
+    background-color: #1f2020;
+    color: #ededed;
+    border: 1px solid #626363;
+    border-radius: 12px;
+    margin: 0;
+    padding: 0;
+    spacing: 0;
+    box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.28);
+    font-size: 12px;
 }
 
+.winv-topbar {
+    padding: 10px 12px 4px;
+    spacing: 6px;
+}
+.winv-title { font-size: 14px; font-weight: 700; }
+.winv-header-btn {
+    background-color: #272929;
+    color: #a8aaaa;
+    border-radius: 99px;
+    min-width: 26px;
+    min-height: 26px;
+    padding: 0;
+}
+.winv-header-btn:hover,
+.winv-header-btn:focus { background-color: #353737; color: #f2f2f2; }
+
+.winv-navigation {
+    padding: 4px 12px 0;
+    spacing: 10px;
+    border-bottom: 1px solid #343535;
+}
+.winv-nav-tab {
+    color: #a1a3a3;
+    padding: 4px 4px 0;
+    border-radius: 6px 6px 0 0;
+    min-width: 32px;
+}
+.winv-nav-tab:hover { color: #eeeeee; background-color: rgba(255,255,255,0.035); }
+.winv-nav-tab:checked { color: #19a3ff; }
+.winv-nav-content { spacing: 8px; }
+.winv-nav-content StIcon { margin: 0 6px; }
+.winv-nav-underline { height: 3px; border-radius: 3px; background-color: transparent; }
+.winv-nav-tab:checked .winv-nav-underline { background-color: #19a3ff; }
+
+.winv-search {
+    background-color: #272828;
+    border: 1px solid #343636;
+    color: #ededed;
+    border-radius: 9px;
+    margin: 10px 10px 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    caret-color: #eeeeee;
+    selection-background-color: #165e87;
+}
+.winv-search StIcon { color: #a0a2a2; padding-right: 8px; }
+.winv-search:focus { border-color: #328cc2; background-color: #2b2d2d; box-shadow: inset 0 0 0 1px #328cc2; }
+
+.winv-clipboard-toolbar {
+    padding: 8px 12px 10px;
+    spacing: 8px;
+}
+.winv-section-title { font-size: 13px; font-weight: 700; }
+.winv-clear-all {
+    border: 1px solid #303232;
+    border-radius: 8px;
+    color: #e3e4e4;
+    background-color: #222424;
+    padding: 4px 11px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.winv-clear-all:hover,
+.winv-clear-all:focus { background-color: #303333; border-color: #494c4c; }
+
+.winv-history-scroll { padding: 0 10px 8px; min-height: 0; }
+.winv-history-section { spacing: 7px; padding-right: 5px; }
+.winv-card {
+    background-color: #202121;
+    border: 1px solid #353737;
+    border-radius: 12px;
+    padding: 10px;
+}
+.winv-card:selected,
+.winv-card:focus {
+    border-color: #169ef5;
+    box-shadow: inset 0 0 0 1px #169ef5;
+    background-color: #1e303d;
+}
+.winv-image-card { min-height: 154px; }
+.winv-text-card { min-height: 62px; }
+.winv-card-select { padding: 0; border: 0; background-color: transparent; }
+.winv-card-select:hover { background-color: rgba(255,255,255,0.015); }
+.winv-card-select:focus { background-color: transparent; }
+.winv-card-body { spacing: 8px; }
+.winv-card-actions { padding-left: 4px; }
+.winv-card-image { margin: 2px 0 0 2px; }
+.winv-card-text { color: #eceeee; font-size: 12px; max-height: 60px; padding-top: 2px; }
+.winv-card-more {
+    background-color: rgba(255,255,255,0.035);
+    color: #a1a6a9;
+    min-width: 20px;
+    min-height: 20px;
+    padding: 0;
+    border-radius: 99px;
+}
+.winv-card-more:hover,
+.winv-card-more:focus { background-color: rgba(255,255,255,0.11); color: #eeeeee; }
+.winv-card-pin { color: #a5afb4; min-width: 22px; min-height: 22px; padding: 0; border-radius: 5px; }
+.winv-card-pin:hover,
+.winv-card-pin:focus { color: #eeeeee; background-color: rgba(255,255,255,0.07); }
+.winv-card-pin:checked { color: #36b0ff; }
+.winv-card-time { color: #8c9498; font-size: 9px; padding-bottom: 3px; }
+
+.winv-actions-menu {
+    background-color: #2c3033;
+    color: #f0f2f3;
+    border: 1px solid #696f73;
+    border-radius: 11px;
+    padding: 5px;
+    box-shadow: 0 5px 18px 0 rgba(0,0,0,0.35);
+}
+.winv-actions-menu .popup-menu-item { padding: 9px 10px; border-radius: 6px; font-size: 12px; }
+.winv-actions-menu .popup-menu-item:active { background-color: #3c4247; }
+.winv-actions-menu .popup-separator-menu-item { height: 1px; margin: 1px 7px; padding: 0; }
+
+.winv-empty { padding: 24px 8px; spacing: 8px; text-align: center; }
+.winv-empty-icon { color: #737979; margin-bottom: 4px; }
+.winv-empty-title { color: #c2c5c5; font-size: 13px; font-weight: 600; }
+.winv-empty-hint { color: #7d8383; font-size: 10px; }
+
+.winv-category-scroll { padding: 0; }
+.winv-category-bar { spacing: 4px; padding: 5px 10px 5px; }
 .winv-category-btn {
+    background-color: #282a2a;
+    color: #a7abab;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
     border-radius: 7px;
-    min-width: 30px;
-    min-height: 30px;
-    padding: 4px;
 }
-
-.winv-category-btn:hover {
-    background-color: rgba(128, 128, 128, 0.12);
+.winv-category-btn:hover { background-color: #353838; color: #eceeee; }
+.winv-category-btn:checked { background-color: #193b51; color: #16a4ff; border-color: #21445b; }
+.winv-emoji-scroll { padding: 0 10px 8px; min-height: 0; }
+.winv-history-scroll StScrollBar,
+.winv-emoji-scroll StScrollBar { min-width: 4px; min-height: 4px; padding: 0; }
+.winv-history-scroll StScrollBar > .vhandle,
+.winv-emoji-scroll StScrollBar > .vhandle {
+    background-color: #646969;
+    border: 1px solid transparent;
+    border-radius: 5px;
 }
-
-.winv-category-btn:checked {
-    background-color: rgba(128, 128, 128, 0.25);
+.winv-emoji-heading { color: #858b8b; font-size: 10px; font-weight: 700; padding: 7px 2px 5px; }
+.winv-recent-row { spacing: 4px; padding-bottom: 4px; }
+.winv-emoji-grid { spacing-rows: 4px; spacing-columns: 4px; }
+.winv-emoji-cell {
+    background-color: #272929;
+    border: 1px solid #2e3030;
+    border-radius: 9px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    font-size: 21px;
 }
-
-/* ===== Dialog Title and Desc ===== */
+.winv-emoji-cell:hover,
+.winv-emoji-cell:focus { background-color: #34404a; border-color: #3a82ae; }
+.modal-dialog.winv-confirm-dialog .modal-dialog-content-box {
+    max-width: 34em;
+}
 .winv-dialog-title {
     font-weight: 700;
+    text-align: center;
+}
+.winv-dialog-scroll {
+    margin-top: 12px;
+    max-height: 280px;
+    min-height: 0;
+}
+.winv-dialog-desc-box {
+    padding-right: 6px;
+}
+.winv-dialog-desc {
+    padding: 0;
 }
 
-.winv-dialog-desc {
-    padding-top: 12px;
-}
+/* The reference's text emoticons and Unicode symbol palettes. */
+.winv-symbol-tab { font-size: 18px; font-weight: 700; font-style: italic; height: 20px; }
+.winv-character-grid { margin-bottom: 8px; }
+.winv-kaomoji-cell { min-width: 138px; max-width: 138px; min-height: 38px; font-size: 12px; font-family: monospace; padding: 0 2px; }
+.winv-symbol-cell { font-size: 17px; font-weight: 600; }

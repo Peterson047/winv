@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" version="1.1" id="svg1">
+  <defs id="defs1" />
+  <g fill="none" stroke="#808080" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" id="g1">
+    <path style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill:#808080;stroke:none;stroke-linecap:butt;stroke-linejoin:miter;enable-background:accumulate;stop-color:#000000;stop-opacity:1;opacity:1" d="M 8,1.1992187 A 0.80000001,0.80000001 0 0 0 7.1992187,2 0.80000001,0.80000001 0 0 0 8,2.8007813 H 8.1992188 V 7.71875 L 4.375,12.5 A 0.80008001,0.80008001 0 0 0 4.1992187,13 v 2 A 0.80008001,0.80008001 0 0 0 5,15.800781 h 6.199219 V 22 A 0.80000001,0.80000001 0 0 0 12,22.800781 0.80000001,0.80000001 0 0 0 12.800781,22 V 15.800781 H 19 A 0.80008001,0.80008001 0 0 0 19.800781,15 V 13 A 0.80008001,0.80008001 0 0 0 19.625,12.5 L 15.800781,7.71875 V 2.8007813 H 16 A 0.80000001,0.80000001 0 0 0 16.800781,2 0.80000001,0.80000001 0 0 0 16,1.1992187 H 15 9 Z M 9.8007813,2.8007813 H 14.199219 V 8 a 0.80008001,0.80008001 0 0 0 0.07031,0.1992188 H 9.7304688 A 0.80008001,0.80008001 0 0 0 9.8007813,8 Z m -1.2167969,7 h 6.8320316 l 2.783203,3.4804687 v 0.917969 H 12 5.8007812 V 13.28125 Z" id="path1" />
+  </g>
+</svg>

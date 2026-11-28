@@ -8,21 +8,25 @@ import GObject from 'gi://GObject';
 
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import { EMOJI_GRID_COLUMNS } from './constants.js';
+import { EMOJI_GRID_COLUMNS, normalizeSearch } from './constants.js';
+import { winvIcon } from './icons.js';
 
-// Category icons. We use the Adwaita "emoji-*" symbolic set, which is shipped
-// since GNOME 46 and maps 1:1 to Unicode CLDR categories — so every category
-// has a guaranteed-present icon (the previous generic names like 'food-symbolic'
-// or 'flag-symbolic' don't exist outside GNOME 50).
+const N_ = s => s;
+
 const CATEGORY_ICONS = {
-    'Smileys & Body':     'emoji-people-symbolic',
-    'Animals & Nature':   'emoji-nature-symbolic',
-    'Food & Drink':       'emoji-food-symbolic',
-    'Travel & Places':    'emoji-travel-symbolic',
-    'Activities':         'emoji-activities-symbolic',
-    'Objects':            'emoji-objects-symbolic',
-    'Symbols':            'emoji-symbols-symbolic',
-    'Flags':              'emoji-flags-symbolic',
+    'Smileys & Body': 'smile', 'Animals & Nature': 'paw',
+    'Food & Drink': 'cup', 'Travel & Places': 'plane', 'Activities': 'court',
+    'Objects': 'bulb', 'Symbols': 'asterisk', 'Flags': 'flag',
+};
+const CATEGORY_LABELS = {
+    'Smileys & Body': N_('Smileys & People'),
+    'Animals & Nature': N_('Animals & Nature'),
+    'Food & Drink': N_('Food & Drink'),
+    'Travel & Places': N_('Travel & Places'),
+    'Activities': N_('Activities'),
+    'Objects': N_('Objects'),
+    'Symbols': N_('Symbols'),
+    'Flags': N_('Flags'),
 };
 
 const EmojiCell = GObject.registerClass({
@@ -33,7 +37,7 @@ const EmojiCell = GObject.registerClass({
 }, class EmojiCell extends St.Button {
     _init(emoji) {
         super._init({
-            label: emoji.char,
+            label: emoji.char, accessible_name: emoji.keywords?.[0] ?? emoji.char,
             style_class: 'winv-emoji-cell',
             can_focus: true,
         });
@@ -51,25 +55,24 @@ export class EmojiView {
         this.searchEntry = searchEntry; // shared with the parent window
 
         this._all = [];
+        this._visible = [];
+        this._catButtons = {};
         this._query = '';
         this._category = null; // null = all / search results
+        this._destroyed = false;
+        this._populated = false;
+        this._adjustment = null;
+        this._scrollNotifyId = 0;
     }
 
     build() {
         const box = new St.BoxLayout({ vertical: true, reactive: true, y_expand: true });
 
-        // Recent emojis row (top, like Windows 11). Hidden until there are any.
-        this._recentRow = new St.BoxLayout({
-            style_class: 'winv-recent-row',
-            visible: false,
-        });
-        box.add_child(this._recentRow);
-
         // Category bar (also a drag handle). Wrapped in a horizontal ScrollView
         // so the nine category buttons scroll instead of overflowing the popup
         // when they don't all fit in 320px (GNOME 46 / small windows).
         const catBar = new St.BoxLayout({
-            style_class: 'winv-category-bar winv-drag-handle',
+            style_class: 'winv-category-bar',
             reactive: true,
         });
         if (this.makeDraggable) this.makeDraggable(catBar);
@@ -78,49 +81,72 @@ export class EmojiView {
         this._catScroll = new St.ScrollView({
             style_class: 'winv-category-scroll',
             overlay_scrollbars: true,
-            hscrollbar_policy: St.PolicyType.AUTOMATIC,
+            hscrollbar_policy: St.PolicyType.EXTERNAL,
             vscrollbar_policy: St.PolicyType.NEVER,
         });
-        this._catScroll.add_child(catBar);
+        this._catScroll.set_child(catBar);
         box.add_child(this._catScroll);
 
         // Scrollable grid area.
         this._scrollView = new St.ScrollView({
-            style_class: 'winv-scroll',
+            style_class: 'winv-emoji-scroll',
             overlay_scrollbars: true,
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
             x_expand: true,
             y_expand: true,
         });
-        this._gridContainer = new St.BoxLayout({
-            vertical: true,
-            style_class: 'winv-emoji-grid-wrapper',
-            x_expand: true,
+        const scrollBody = new St.BoxLayout({
+            vertical: true, style_class: 'winv-emoji-body', x_expand: true,
         });
-        this._scrollView.add_child(this._gridContainer);
+        this._recentSection = new St.BoxLayout({vertical: true, visible: false});
+        this._recentSection.add_child(new St.Label({
+            text: _('Recently used'), style_class: 'winv-emoji-heading',
+        }));
+        this._recentRow = new St.BoxLayout({style_class: 'winv-recent-row'});
+        this._recentScroll = new St.ScrollView({
+            hscrollbar_policy: St.PolicyType.EXTERNAL, vscrollbar_policy: St.PolicyType.NEVER,
+            overlay_scrollbars: true,
+        });
+        this._recentScroll.set_child(this._recentRow);
+        this._recentSection.add_child(this._recentScroll);
+        scrollBody.add_child(this._recentSection);
+        this._gridHeading = new St.Label({text: _('All emojis'), style_class: 'winv-emoji-heading'});
+        scrollBody.add_child(this._gridHeading);
+        this._gridContainer = new St.BoxLayout({
+            vertical: true, style_class: 'winv-emoji-grid-wrapper', x_expand: true,
+        });
+        scrollBody.add_child(this._gridContainer);
+        this._scrollView.set_child(scrollBody);
         box.add_child(this._scrollView);
+        const adjustment = this._scrollView.vadjustment ?? this._scrollView.vscroll.adjustment;
+        this._adjustment = adjustment;
+        this._scrollNotifyId = adjustment.connect('notify::value', () => {
+            if (this._destroyed) return;
+            if (adjustment.page_size > 0 &&
+                adjustment.value + adjustment.page_size >= adjustment.upper - 80)
+                this._appendPage();
+        });
 
         this.actor = box;
-        this._populate();
-        this._refreshRecent();
 
         return box;
     }
 
     _buildCategoryBar() {
-        const allBtn = this._makeCategoryButton(null, 'edit-find-symbolic');
-        allBtn.checked = true;
+        const allBtn = this._makeCategoryButton(null, 'grid');
+        allBtn.checked = this._category === null;
         this._catBar.add_child(allBtn);
         this._catAll = allBtn;
 
         this._catButtons = {};
         const cats = [...new Set(this._all.map(e => e.category))];
         for (const cat of cats) {
-            const iconName = CATEGORY_ICONS[cat] || 'emoji-symbols-symbolic';
+            const iconName = CATEGORY_ICONS[cat] || 'asterisk';
             const btn = this._makeCategoryButton(cat, iconName);
             this._catBar.add_child(btn);
             this._catButtons[cat] = btn;
+            btn.checked = this._category === cat;
         }
     }
 
@@ -129,104 +155,113 @@ export class EmojiView {
             style_class: 'winv-category-btn',
             can_focus: true,
             toggle_mode: true,
-            child: new St.Icon({ icon_name: iconName, icon_size: 18 }),
+            child: winvIcon(iconName, 18),
+            accessible_name: category ? (CATEGORY_LABELS[category] ? _(CATEGORY_LABELS[category]) : category) : _('All emojis'),
         });
         btn.connect('clicked', () => {
+            if (this._destroyed) return;
             this._category = category;
             this._catAll.checked = (category === null);
             for (const [c, b] of Object.entries(this._catButtons))
                 b.checked = (c === category);
-            // Clear the shared search so the category filter takes effect.
-            if (this.searchEntry) this.searchEntry.set_text('');
+            // Set _query first so clearing searchEntry is a single _populate().
             this._query = '';
+            if (this.searchEntry && this.searchEntry.get_text() !== '')
+                this.searchEntry.set_text('');
             this._populate();
         });
         return btn;
     }
 
     _visibleEmojis() {
-        const q = this._query.trim().toLowerCase();
-        if (q) {
-            return this._all.filter(e =>
-                e.lowerKeywords && e.lowerKeywords.some(k => k.includes(q)));
+        const q = normalizeSearch(this._query.trim());
+        if (!q) {
+            return this._category
+                ? this._all.filter(e => e.category === this._category)
+                : this._all;
         }
-        if (this._category) return this._all.filter(e => e.category === this._category);
-        return this._all;
+        const tokens = q.split(/\s+/).filter(Boolean);
+        const cleanTokens = tokens.map(t => t.replace(/\ufe0f/g, ''));
+        return this._all.filter(e => {
+            const kws = e.normalizedKeywords ??= (e.keywords ?? e.lowerKeywords ?? []).map(normalizeSearch);
+            const ch = e._cleanChar ??= e.char.replace(/\ufe0f/g, '');
+            return tokens.every((t, i) => ch.includes(cleanTokens[i]) || kws.some(k => k.includes(t)));
+        });
     }
 
     _populate() {
+        if (this._destroyed || !this._gridContainer) return;
+        this._populated = true;
+        this._grid = null;
+        this._visible = [];
+        this._rendered = 0;
         this._gridContainer.destroy_all_children();
         const visible = this._visibleEmojis();
+        this._gridHeading.text = this._query.trim() ? _('Results')
+            : (this._category ? (CATEGORY_LABELS[this._category] ? _(CATEGORY_LABELS[this._category]) : this._category) : _('All emojis'));
+        this._recentSection.visible = !this._query.trim() && !this._category &&
+            this.extension.recentEmojis.length > 0;
         if (!visible.length) {
             this._gridContainer.add_child(new St.Label({
-                text: _('Nenhum emoji encontrado'),
+                text: _('No emojis found'),
                 style_class: 'winv-empty-hint',
                 x_align: Clutter.ActorAlign.CENTER,
             }));
             return;
         }
 
-        // Render grouped by category when no query; flat when searching.
-        // Cap rendering at 70 emojis per category (grouped view) and 140 emojis
-        // (search results or specific category) to avoid thread blocks.
-        let groups;
-        if (this._query.trim()) {
-            groups = [{ name: null, items: visible.slice(0, 140) }];
-        } else {
-            const order = [...new Set(this._all.map(e => e.category))];
-            const maxItems = this._category ? 140 : 70;
-            groups = order
-                .map(name => ({
-                    name,
-                    items: visible.filter(e => e.category === name).slice(0, maxItems)
-                }))
-                .filter(g => g.items.length);
-        }
+        // Match the Mac's flat seven-column grid. Render more on scroll instead
+        // of permanently hiding everything after the old 70/140-item limits.
+        this._visible = visible;
+        this._rendered = 0;
+        this._grid = new St.Widget({
+            layout_manager: new Clutter.GridLayout({
+                orientation: Clutter.Orientation.HORIZONTAL,
+                row_spacing: 4 * St.ThemeContext.get_for_stage(global.stage).scale_factor,
+                column_spacing: 4 * St.ThemeContext.get_for_stage(global.stage).scale_factor,
+            }),
+            style_class: 'winv-emoji-grid', x_expand: true,
+        });
+        this._gridContainer.add_child(this._grid);
+        this._appendPage();
+        if (this._adjustment) this._adjustment.value = 0;
+    }
 
-        for (const group of groups) {
-            if (group.name) {
-                this._gridContainer.add_child(new St.Label({
-                    text: group.name,
-                    style_class: 'winv-emoji-group-title',
-                }));
-            }
-            const grid = new St.Widget({
-                layout_manager: new Clutter.GridLayout({ orientation: Clutter.Orientation.HORIZONTAL }),
-                style_class: 'winv-emoji-grid',
-                x_expand: true,
-                x_align: Clutter.ActorAlign.FILL,
-            });
-            const layout = grid.layout_manager;
-            let col = 0, row = 0;
-            for (const emoji of group.items) {
-                const cell = new EmojiCell(emoji);
-                cell.connect('selected', (_c, e) => this._onSelected(e));
-                layout.attach(cell, col, row, 1, 1);
-                if (++col >= EMOJI_GRID_COLUMNS) { col = 0; row++; }
-            }
-            this._gridContainer.add_child(grid);
+    _appendPage() {
+        if (this._destroyed || !this._grid || !this._visible) return;
+        const end = Math.min(this._rendered + 70, this._visible.length);
+        for (let i = this._rendered; i < end; i++) {
+            const cell = new EmojiCell(this._visible[i]);
+            cell.connect('selected', (_c, e) => this._onSelected(e));
+            this._grid.layout_manager.attach(cell, i % EMOJI_GRID_COLUMNS,
+                Math.floor(i / EMOJI_GRID_COLUMNS), 1, 1);
         }
+        this._rendered = end;
     }
 
     _onSelected(emoji) {
+        if (this._destroyed || !this.extension) return;
         // Track as recent BEFORE closing (so the row updates on next open too).
         this.extension.pushRecentEmoji(emoji);
         // GNOME reality: the PopupMenu modal grab prevents reliable paste into
         // the focused app while open. So we close the picker first (which
         // restores keyboard focus to the target app), then commit text — same
         // pattern clipboard-indicator uses. commitEmoji() handles the timing.
-        this.extension.commitEmoji(emoji.char, () => this.onClosed());
+        this.extension.commitEmoji(emoji.char, () => this.onClosed?.());
     }
 
     _refreshRecent() {
-        if (!this._recentRow) return;
+        if (this._destroyed || !this._recentRow || !this.extension) return;
         this._recentRow.destroy_all_children();
         const recent = this.extension.recentEmojis;
+        this._recentSection.visible = recent.length > 0 && !this._query.trim() && !this._category;
         if (!recent.length) {
             this._recentRow.visible = false;
+            this._recentScroll.visible = false;
             return;
         }
         this._recentRow.visible = true;
+        this._recentScroll.visible = true;
         for (const emoji of recent) {
             const cell = new EmojiCell(emoji);
             cell.connect('selected', (_c, e) => this._onSelected(e));
@@ -235,22 +270,73 @@ export class EmojiView {
     }
 
     setData(data) {
+        if (this._destroyed) return;
         this._all = data || [];
+        for (const emoji of this._all) {
+            emoji.normalizedKeywords ??= (emoji.keywords ?? emoji.lowerKeywords ?? []).map(normalizeSearch);
+            emoji._cleanChar ??= emoji.char.replace(/\ufe0f/g, '');
+        }
         if (this._catBar) {
             this._catBar.destroy_all_children();
             this._buildCategoryBar();
         }
+        if (this._gridContainer) {
+            if (this.actor?.visible) {
+                this._populate();
+            } else {
+                this._populated = false;
+            }
+        }
     }
 
     setQuery(query) {
-        this._query = query || '';
+        if (this._destroyed) return;
+        const next = query ?? '';
+        if (next === this._query && this._populated) return;
+        this._query = next;
         this._populate();
     }
 
-    refresh() {
-        this._populate();
+    refresh({ resetQuery = false } = {}) {
+        if (this._destroyed) return;
+        const queryChanged = resetQuery && this._query !== '';
+        if (resetQuery) this._query = '';
+        if (!this._populated || queryChanged) {
+            this._populate();
+        } else if (this._adjustment) {
+            this._adjustment.value = 0;
+        }
         this._refreshRecent();
     }
 
-    destroy() {}
+    refreshRecent() { this._refreshRecent(); }
+
+    destroy() {
+        this._destroyed = true;
+        this._populated = false;
+        if (this._scrollNotifyId && this._adjustment)
+            this._adjustment.disconnect(this._scrollNotifyId);
+        this._scrollNotifyId = 0;
+        this._adjustment = null;
+        this.actor?.destroy();
+        this.actor = null;
+        this._all = [];
+        this._visible = [];
+        this._catButtons = {};
+        this._catAll = null;
+        this._grid = null;
+        this._gridContainer = null;
+        this._catBar = null;
+        this._catScroll = null;
+        this._recentSection = null;
+        this._recentRow = null;
+        this._recentScroll = null;
+        this._gridHeading = null;
+        this._scrollView = null;
+        this.searchEntry = null;
+        this.extension = null;
+        this.settings = null;
+        this.onClosed = null;
+        this.makeDraggable = null;
+    }
 }

@@ -1,347 +1,430 @@
-// Clipboard history tab content (the list of copied items).
-//
-// This is embedded inside the unified window (winvView.js) which provides the
-// header / tab bar / search-or-not. Here we render: the scrollable list of rows
-// (preview + timestamp + pin + delete), the empty state, and the "clear all"
-// footer action.
-
+// Clipboard and Favorites share the same reference-style cards and actions.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 import GObject from 'gi://GObject';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
-
-import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
+import GdkPixbuf from 'gi://GdkPixbuf';
+import Cogl from 'gi://Cogl';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ROW_PREVIEW_CHARS } from './constants.js';
-import { DialogManager } from './confirmDialog.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {DialogManager} from './confirmDialog.js';
+import {winvIcon} from './icons.js';
 
-// ---- helpers -----------------------------------------------------------
-
-function truncate(text, n) {
-    const oneLine = text.replace(/\s+/g, ' ').trim();
-    return oneLine.length > n ? oneLine.slice(0, n - 1) + '…' : oneLine;
+function relativeTime(timestamp) {
+    const elapsed = Math.max(0, Date.now() - timestamp);
+    if (elapsed < 60_000) return _('just now');
+    if (elapsed < 3_600_000) {
+        const n = Math.floor(elapsed / 60_000);
+        return ngettext('%d min', '%d mins', n).replace('%d', String(n));
+    }
+    if (elapsed < 86_400_000) {
+        const n = Math.floor(elapsed / 3_600_000);
+        return ngettext('%d hr', '%d hrs', n).replace('%d', String(n));
+    }
+    const n = Math.floor(elapsed / 86_400_000);
+    return ngettext('%d day', '%d days', n).replace('%d', String(n));
 }
-
-function relativeTime(ts) {
-    if (!ts) return '';
-    const diff = Date.now() - ts;
-    const min = 60_000, hr = 3_600_000, day = 86_400_000;
-    if (diff < min) return _('agora');
-    if (diff < hr)   return `${Math.floor(diff / min)} ${_('min')}`;
-    if (diff < day)  return `${Math.floor(diff / hr)} ${_('h')}`;
-    return `${Math.floor(diff / day)} ${_('d')}`;
-}
-
-// ---- A single history row ---------------------------------------------
 
 const HistoryRow = GObject.registerClass({
     GTypeName: 'WinVHistoryRow',
     Signals: {
-        'selected':   { param_types: [GObject.TYPE_JSOBJECT] },
-        'toggle-pin': { param_types: [GObject.TYPE_JSOBJECT] },
-        'deleted':    { param_types: [GObject.TYPE_JSOBJECT] },
+        'selected': {param_types: [GObject.TYPE_JSOBJECT]},
+        'toggle-pin': {param_types: [GObject.TYPE_JSOBJECT]},
+        'deleted': {param_types: [GObject.TYPE_JSOBJECT]},
     },
-}, class HistoryRow extends St.Button {
-    // Using St.Button (not St.BoxLayout) gives a reliable 'clicked' signal for
-    // selection. Child action buttons (pin/delete) are themselves St.Buttons,
-    // which capture their own clicks — so clicking them does NOT bubble up to
-    // this row's clicked handler. No fragile get_source() filtering needed.
-    _init(entry, thumbActor) {
+}, class HistoryRow extends St.BoxLayout {
+    _init(entry, menuManager, highlighted, thumbnailCache = null) {
         super._init({
-            style_class: 'winv-row',
-            reactive: true,
-            can_focus: true,
-            x_expand: true,
+            style_class: `winv-card ${entry.isImage() ? 'winv-image-card' : 'winv-text-card'}`,
+            vertical: false, x_expand: true, y_expand: false, y_align: Clutter.ActorAlign.START,
         });
-        // St.Button renders a single 'label' by default; we manage our own
-        // children, so use a horizontal box as the button's content. The box
-        // must fill the button width so children distribute correctly (without
-        // x_fill they'd center instead of left-align, breaking the layout).
-        const content = new St.BoxLayout({
-            style_class: 'winv-row-inner',
-            x_expand: true,
-            x_align: Clutter.ActorAlign.FILL,
-        });
-        this.set_child(content);
-
-        // Left: thumbnail (images) or icon (text)
-        if (thumbActor) {
-            // TextureCache returns a Clutter.Actor (not St.Widget), which has
-            // no add_style_class_name. Wrap it in an St.Bin for styling.
-            const thumbWrap = new St.Bin({ style_class: 'winv-thumb', child: thumbActor });
-            content.add_child(thumbWrap);
-        } else {
-            content.add_child(new St.Icon({
-                icon_name: 'edit-paste-symbolic',
-                style_class: 'popup-menu-icon',
-                y_align: Clutter.ActorAlign.CENTER,
-            }));
-        }
-
-        const preview = new St.Label({
-            text: truncate(entry.getStringValue(), ROW_PREVIEW_CHARS),
-            style_class: 'winv-row-preview',
-            x_expand: true,
-            x_align: Clutter.ActorAlign.START,
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        preview.clutter_text.set_line_wrap(false);
-        preview.clutter_text.set_ellipsize(Pango.EllipsizeMode.END);
-        content.add_child(preview);
-
-        // Right-aligned, fixed-width meta cluster: time + pin + delete.
-        // These must not shift with text length, so they sit after the
-        // expanding preview with their own fixed sizes.
-        const meta = new St.BoxLayout({ style_class: 'winv-meta', y_align: Clutter.ActorAlign.CENTER });
-        meta.add_child(new St.Label({
-            text: relativeTime(entry.getTimestamp()),
-            style_class: 'winv-time',
-            y_align: Clutter.ActorAlign.CENTER,
-        }));
-
-        const pinBtn = new St.Button({
-            style_class: 'winv-action-btn',
-            can_focus: true,
-            child: new St.Icon({
-                icon_name: entry.isFavorite() ? 'starred-symbolic' : 'non-starred-symbolic',
-                style_class: 'popup-menu-icon',
-            }),
-            toggle_mode: true,
-            checked: entry.isFavorite(),
-        });
-        pinBtn.connect('clicked', () => { this.emit('toggle-pin', this.entry); });
-        meta.add_child(pinBtn);
-
-        const delBtn = new St.Button({
-            style_class: 'winv-action-btn',
-            can_focus: true,
-            child: new St.Icon({
-                icon_name: 'user-trash-symbolic',
-                style_class: 'popup-menu-icon',
-            }),
-        });
-        delBtn.connect('clicked', () => { this.emit('deleted', this.entry); });
-        meta.add_child(delBtn);
-
-        content.add_child(meta);
-
         this.entry = entry;
-        this._pinBtn = pinBtn;
-        this._delBtn = delBtn;
+        this._menuManager = menuManager;
+        this._thumbnailCache = thumbnailCache;
+        this._destroyed = false;
+        this._highlighted = !!highlighted;
+        this._favoriteState = entry.isFavorite();
+        this._thumbScale = null;
+        this._pendingThumbScale = null;
+        this._thumbCancellable = null;
+        if (this._highlighted) this.add_style_pseudo_class('selected');
 
-        // Row-level 'clicked' (body, not the action buttons) selects the item.
-        // Child St.Buttons consume their own clicks, so this only fires when the
-        // click lands on the row itself.
-        this.connect('clicked', () => this.emit('selected', this.entry));
-        this.connect('key-focus-in', () => {}); // keep focus ring
+        const body = new St.BoxLayout({vertical: true, style_class: 'winv-card-body', x_expand: true});
+        if (entry.isImage()) {
+            this._thumbnail = new St.Widget({
+                width: 90, height: 124, style_class: 'winv-card-image',
+                x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.START,
+            });
+            body.add_child(this._thumbnail);
+            this._loadThumbnail();
+        } else {
+            const preview = new St.Label({
+                text: entry.getPreviewText(),
+                style_class: 'winv-card-text', x_expand: true,
+                x_align: Clutter.ActorAlign.FILL, y_align: Clutter.ActorAlign.START,
+            });
+            preview.clutter_text.set_line_wrap(true);
+            preview.clutter_text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);
+            preview.clutter_text.set_ellipsize(Pango.EllipsizeMode.END);
+            body.add_child(preview);
+        }
+        body.add_child(new St.Widget({y_expand: true}));
+        this._timeLabel = new St.Label({
+            text: relativeTime(entry.getTimestamp()), style_class: 'winv-card-time',
+            x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.END,
+        });
+        body.add_child(this._timeLabel);
+        this._selectBtn = new St.Button({
+            style_class: 'winv-card-select', child: body, can_focus: true,
+            x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.FILL,
+            y_align: Clutter.ActorAlign.FILL,
+            accessible_name: entry.isImage() ? _('Paste image') : _('Paste text'),
+        });
+        this._selectBtn.connect('clicked', () => this.emit('selected', entry));
+        this._selectBtn.connect('key-focus-in', () => this.add_style_pseudo_class('focus'));
+        this._selectBtn.connect('key-focus-out', () => this.remove_style_pseudo_class('focus'));
+        this.add_child(this._selectBtn);
+
+        // Siblings of the selection button, so an action cannot also paste.
+        this._moreBtn = new St.Button({
+            style_class: 'winv-card-more', child: winvIcon('more', 14),
+            can_focus: true, accessible_name: _('Item options'),
+            x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START,
+        });
+        this._moreBtn.connect('clicked', () => this._openActions());
+        const actions = new St.BoxLayout({vertical: true, style_class: 'winv-card-actions', y_expand: true});
+        actions.add_child(this._moreBtn);
+        actions.add_child(new St.Widget({y_expand: true}));
+        this._pinBtn = new St.Button({
+            style_class: 'winv-card-pin', child: winvIcon(this._favoriteState ? 'pin-filled' : 'pin', 16),
+            can_focus: true, checked: this._favoriteState,
+            accessible_name: this._favoriteState ? _('Unpin item') : _('Pin item'),
+            x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.END,
+        });
+        this._pinBtn.connect('clicked', () => this.emit('toggle-pin', entry));
+        actions.add_child(this._pinBtn);
+        this.add_child(actions);
+        this.connect('destroy', () => {
+            this._destroyed = true;
+            this._thumbCancellable?.cancel();
+            this._thumbCancellable = null;
+            this._pendingThumbScale = null;
+            this._actionsMenu?.destroy();
+            this._actionsMenu = null;
+            this._pinMenuItem = null;
+            this._delMenuItem = null;
+            this._thumbnailCache = null;
+            this._menuManager = null;
+        });
     }
 
-    syncFavorite() {
-        this._pinBtn.checked = this.entry.isFavorite();
-        this._pinBtn.get_child().set_icon_name(
-            this.entry.isFavorite() ? 'starred-symbolic' : 'non-starred-symbolic');
+    update(highlighted) {
+        if (this._destroyed) return;
+        const nextHighlighted = !!highlighted;
+        if (nextHighlighted !== this._highlighted) {
+            this._highlighted = nextHighlighted;
+            if (nextHighlighted) this.add_style_pseudo_class('selected');
+            else this.remove_style_pseudo_class('selected');
+        }
+        const nextTime = relativeTime(this.entry.getTimestamp());
+        if (this._timeLabel && this._timeLabel.text !== nextTime)
+            this._timeLabel.text = nextTime;
+
+        const fav = this.entry.isFavorite();
+        if (fav !== this._favoriteState) {
+            this._favoriteState = fav;
+            this._pinBtn.checked = fav;
+            this._pinBtn.accessible_name = fav ? _('Unpin item') : _('Pin item');
+            this._pinBtn.set_child(winvIcon(fav ? 'pin-filled' : 'pin', 16));
+            if (this._pinMenuItem)
+                this._pinMenuItem.label.text = fav ? _('Unpin item') : _('Pin item');
+        }
+        if (this.entry.isImage()) {
+            const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+            const activeScale = this._pendingThumbScale ?? this._thumbScale;
+            if (activeScale !== scale) this._loadThumbnail();
+        }
     }
+
+    _loadThumbnail() {
+        if (this._destroyed || !this._thumbnail) return;
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const activeScale = this._pendingThumbScale ?? this._thumbScale;
+        if (activeScale === scale) return;
+        this._thumbCancellable?.cancel();
+        this._thumbCancellable = null;
+        this._pendingThumbScale = null;
+        const cacheKey = `${this.entry.hash()}@${scale}`;
+        const cached = this._thumbnailCache?.get(cacheKey);
+        if (cached) {
+            this._thumbScale = scale;
+            this._thumbnail.set_content(cached.content);
+            this._thumbnail.set_size(cached.width, cached.height);
+            return;
+        }
+        const cancellable = new Gio.Cancellable();
+        this._thumbCancellable = cancellable;
+        this._pendingThumbScale = scale;
+        const stream = Gio.MemoryInputStream.new_from_bytes(this.entry.asBytes());
+        GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, 124 * scale, 124 * scale,
+            true, cancellable, (_source, result) => {
+                try {
+                    let pixbuf = GdkPixbuf.Pixbuf.new_from_stream_finish(result);
+                    if (this._destroyed || cancellable.is_cancelled() || !this._thumbnail) return;
+                    if (!pixbuf.get_has_alpha()) pixbuf = pixbuf.add_alpha(false, 0, 0, 0);
+                    const width = pixbuf.get_width(), height = pixbuf.get_height();
+                    const image = St.ImageContent.new_with_preferred_size(width, height);
+                    if (image.set_data.length >= 6) {
+                        image.set_bytes(global.stage.context.get_backend().get_cogl_context(),
+                            pixbuf.read_pixel_bytes(), Cogl.PixelFormat.RGBA_8888,
+                            width, height, pixbuf.get_rowstride());
+                    } else {
+                        image.set_data(pixbuf.get_pixels(), Cogl.PixelFormat.RGBA_8888,
+                            width, height, pixbuf.get_rowstride());
+                    }
+                    this._thumbnailCache?.set(cacheKey, { content: image, width, height });
+                    this._thumbScale = scale;
+                    this._thumbnail.set_content(image);
+                    this._thumbnail.set_size(width, height);
+                } catch (error) {
+                    if (!error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                        console.warn('WinV thumbnail:', error);
+                } finally {
+                    if (this._thumbCancellable === cancellable) {
+                        this._thumbCancellable = null;
+                        this._pendingThumbScale = null;
+                    }
+                    try { stream.close(null); } catch (_) {}
+                }
+            });
+    }
+
+    _openActions() {
+        if (this._destroyed || !this._menuManager) return;
+        if (!this._actionsMenu) {
+            const menu = this._actionsMenu = new PopupMenu.PopupMenu(this._moreBtn, 0, St.Side.TOP);
+            menu.setSourceAlignment(0);
+            menu.actor.add_style_class_name('winv-actions-popover');
+            menu.box.add_style_class_name('winv-actions-menu');
+            Main.uiGroup.add_child(menu.actor);
+            menu.actor.hide();
+            this._menuManager.addMenu(menu);
+            this._pinMenuItem = new PopupMenu.PopupMenuItem(
+                this.entry.isFavorite() ? _('Unpin item') : _('Pin item'));
+            this._pinMenuItem.connect('activate', () => {
+                menu.close(0);
+                this.emit('toggle-pin', this.entry);
+            });
+            menu.addMenuItem(this._pinMenuItem);
+            menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+            this._delMenuItem = new PopupMenu.PopupMenuItem(_('Delete from history'));
+            this._delMenuItem.connect('activate', () => {
+                menu.close(0);
+                this.emit('deleted', this.entry);
+            });
+            menu.addMenuItem(this._delMenuItem);
+        }
+        this._actionsMenu.toggle();
+    }
+
+    closeActions() { this._actionsMenu?.close(0); }
 });
 
-// ---- The clipboard tab content ----------------------------------------
-
 export class ClipboardView {
-    constructor({ manager, settings, registry, extension, onClosed, onClearAll }) {
-        this.manager = manager;
-        this.settings = settings;
-        this.registry = registry;
-        this.extension = extension;
-        this.onClosed = onClosed;
-        this.onClearAll = onClearAll;
-
+    constructor({manager, settings, extension, onClosed}) {
+        Object.assign(this, {manager, settings, extension, onClosed});
         this._onlyFavorites = false;
+        this._query = '';
         this._rows = new Map();
+        this._thumbnailCache = new Map();
         this._dialogs = new DialogManager();
+        this._actionsManager = null;
         this._destroyed = false;
-        this._pasteTimeoutId = null;
-
-        this._disconnectManager = this.manager.connect(() => {
-            if (this.manager._suppressNext) return;
-            if (this.actor && this.actor.visible) {
-                this._rebuildRows();
+        this._needsRefresh = false;
+        this._disconnectManager = manager.connect(() => {
+            if (this._destroyed) return;
+            if (!this.actor?.mapped) {
+                this._needsRefresh = true;
+                return;
             }
+            if (this._refreshId) return;
+            this._refreshId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                this._refreshId = null;
+                if (this._destroyed) return GLib.SOURCE_REMOVE;
+                if (this.actor?.mapped) this._rebuildRows();
+                else this._needsRefresh = true;
+                return GLib.SOURCE_REMOVE;
+            });
         });
     }
 
-    // Called when the tab becomes active: refresh + focus search.
-    activate() { this._rebuildRows(); }
-
     build() {
-        const box = new St.BoxLayout({ vertical: true, reactive: true, y_expand: true });
-
-        // Control bar: "Tudo | Fixado" on the left, "Limpar tudo" on the right.
-        // Collapsing the footer into this row saves vertical space.
-        const controlBar = new St.BoxLayout({ style_class: 'winv-tabs' });
-        this._tabAll = this._makeTab(_('Tudo'), false);
-        this._tabFav = this._makeTab(_('Fixado'), true);
-        controlBar.add_child(this._tabAll);
-        controlBar.add_child(this._tabFav);
-        // Expander pushes the clear button to the far right.
-        controlBar.add_child(new St.Widget({ x_expand: true }));
-        const clearBtn = new St.Button({
-            label: _('Limpar tudo'),
-            style_class: 'winv-clear-all button',
-            can_focus: true,
+        const box = new St.BoxLayout({vertical: true, y_expand: true, x_expand: true});
+        this._actionsManager = new PopupMenu.PopupMenuManager(box);
+        const toolbar = new St.BoxLayout({style_class: 'winv-clipboard-toolbar'});
+        this._heading = new St.Label({
+            text: _('Clipboard'), style_class: 'winv-section-title',
+            x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+        });
+        toolbar.add_child(this._heading);
+        const clear = new St.Button({
+            label: _('Clear all'), style_class: 'winv-clear-all', can_focus: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
-        clearBtn.connect('clicked', () => this._confirmClear());
-        controlBar.add_child(clearBtn);
-        box.add_child(controlBar);
-
-        // Scroll list
+        clear.connect('clicked', () => this._confirmClear());
+        toolbar.add_child(clear);
+        box.add_child(toolbar);
         this._scrollView = new St.ScrollView({
-            style_class: 'winv-scroll',
-            overlay_scrollbars: true,
-            hscrollbar_policy: St.PolicyType.NEVER,
-            vscrollbar_policy: St.PolicyType.AUTOMATIC,
-            y_expand: true,
+            style_class: 'winv-history-scroll', overlay_scrollbars: true,
+            hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC,
+            x_expand: true, y_expand: true,
         });
-        this._list = new St.BoxLayout({ vertical: true, style_class: 'winv-history-section' });
-        this._scrollView.add_child(this._list);
+        this._list = new St.BoxLayout({vertical: true, style_class: 'winv-history-section', x_expand: true});
+        this._scrollView.set_child(this._list);
         box.add_child(this._scrollView);
-
-        // Empty state
-        this._empty = new St.BoxLayout({ vertical: true, style_class: 'winv-empty', visible: false });
-        this._empty.add_child(new St.Label({
-            text: _('Nada copiado ainda'), style_class: 'winv-empty-title',
-            x_align: Clutter.ActorAlign.CENTER,
-        }));
-        this._empty.add_child(new St.Label({
-            text: _('Copie algo (Ctrl+C) e aparecerá aqui.'), style_class: 'winv-empty-hint',
-            x_align: Clutter.ActorAlign.CENTER,
-        }));
+        this._empty = new St.BoxLayout({
+            vertical: true, style_class: 'winv-empty', y_expand: true,
+            y_align: Clutter.ActorAlign.CENTER, x_align: Clutter.ActorAlign.CENTER,
+        });
+        this._emptyIcon = new St.Bin({child: winvIcon('clipboard', 32), style_class: 'winv-empty-icon'});
+        this._empty.add_child(this._emptyIcon);
+        this._emptyTitle = new St.Label({style_class: 'winv-empty-title', x_align: Clutter.ActorAlign.CENTER});
+        this._empty.add_child(this._emptyTitle);
+        this._emptyHint = new St.Label({style_class: 'winv-empty-hint', x_align: Clutter.ActorAlign.CENTER});
+        this._empty.add_child(this._emptyHint);
         box.add_child(this._empty);
-
         this.actor = box;
         this._rebuildRows();
         return box;
     }
 
-    _makeTab(label, onlyFavorites) {
-        const tab = new St.Button({
-            label, style_class: 'winv-tab', can_focus: true, checked: !onlyFavorites,
-        });
-        tab.connect('clicked', () => {
-            this._onlyFavorites = onlyFavorites;
-            this._tabAll.checked = !onlyFavorites;
-            this._tabFav.checked = onlyFavorites;
-            this._applyFilter();
-        });
-        return tab;
-    }
-
-    // External filter hook (search box lives in the parent window).
-    setFilter(query) {
+    showTab({onlyFavorites = false, query = ''} = {}) {
+        if (this._destroyed) return;
+        this._onlyFavorites = onlyFavorites;
         this._query = query || '';
-        this._applyFilter();
+        if (this._heading)
+            this._heading.text = onlyFavorites ? _('Pinned') : _('Clipboard');
+        if (this._needsRefresh) this._rebuildRows();
+        else this._applyFilter();
     }
 
-    _rebuildRows() {
-        this._list.destroy_all_children();
-        this._rows.clear();
-        for (const entry of this.manager.entries) {
-            const row = this._createRow(entry);
-            this._list.add_child(row);
-            this._rows.set(entry, row);
-        }
-        this._applyFilter();
+    setOnlyFavorites(value) {
+        this.showTab({onlyFavorites: value, query: this._query});
     }
 
-    _createRow(entry) {
-        let thumbActor = null;
-        if (entry.isImage()) {
-            try {
-                const file = Gio.File.new_for_path(this.registry.imageFilePath(entry));
-                const scaleFactor = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-                thumbActor = St.TextureCache.get_default()
-                    .load_file_async(file, 40, 40, scaleFactor, 1.0);
-            } catch (e) {
-                console.error('WinV thumb load:', e);
-            }
-        }
-        const row = new HistoryRow(entry, thumbActor);
-        row.connect('selected', (_r, e) => this._onSelected(e));
-        row.connect('toggle-pin', (_r, e) => {
-            this.manager.toggleFavorite(e);
-            row.syncFavorite();
-        });
-        row.connect('deleted', (_r, e) => {
-            this.manager.deleteEntry(e);
-            this._list.remove_child(row);
-            this._rows.delete(e);
-            row.destroy();
-            this._updateEmpty();
-        });
-        return row;
-    }
-
-    _applyFilter() {
-        const q = (this._query || '').trim().toLowerCase();
-        let visible = 0;
-        for (const [entry, row] of this._rows) {
-            let match = true;
-            if (this._onlyFavorites && !entry.isFavorite()) match = false;
-            if (match && q) match = entry.getLowerStringValue().includes(q);
-            row.visible = match;
-            if (match) visible++;
-        }
-        this._updateEmpty(visible);
-    }
-
-    _updateEmpty(visibleCount) {
-        const n = visibleCount ?? [...this._rows.values()].filter(r => r.visible).length;
-        const isEmpty = n === 0;
-        this._scrollView.visible = !isEmpty;
-        this._empty.visible = isEmpty;
-    }
-
-    _onSelected(entry) {
-        try {
-            this.manager.selectItem(entry);
-            if (this._destroyed) return;
-            this.extension._closeAndPaste(this.onClosed);
-        } catch (e) {
-            console.error('WinV select:', e);
-        }
-    }
-
-    _confirmClear() {
-        const doClear = () => {
-            this.manager.clearAll()
-                .then(() => this._rebuildRows())
-                .catch(e => console.error('WinV clear:', e));
-        };
-        if (this.settings.get_boolean('confirm-clear')) {
-            this._dialogs.open(
-                _('Limpar histórico?'),
-                _('Todos os itens não fixados serão removidos.'),
-                _('Limpar'), _('Cancelar'), doClear);
-        } else {
-            doClear();
-        }
-    }
-
-    refresh() {
+    setFilter(query) { this._query = query || ''; this._applyFilter(); }
+    markStale() { if (!this._destroyed) this._needsRefresh = true; }
+    refresh({onlyIfNeeded = false} = {}) {
+        if (onlyIfNeeded && !this._needsRefresh) return;
         this._rebuildRows();
     }
 
+    _rebuildRows() {
+        if (this._destroyed || !this._list) return;
+        this._needsRefresh = false;
+        this.closeActions();
+        const entries = this.manager.entries;
+        const activeEntries = new Set(entries);
+        const activeImageHashes = new Set();
+        for (const entry of entries) {
+            if (entry.isImage()) activeImageHashes.add(entry.hash());
+        }
+        for (const key of [...this._thumbnailCache.keys()]) {
+            const hash = key.slice(0, key.indexOf('@'));
+            if (!activeImageHashes.has(hash))
+                this._thumbnailCache.delete(key);
+        }
+        for (const [entry, row] of [...this._rows.entries()]) {
+            if (!activeEntries.has(entry)) {
+                this._rows.delete(entry);
+                this._list.remove_child(row);
+                row.destroy();
+            }
+        }
+        const firstEntry = entries[0] ?? null;
+        entries.forEach((entry, index) => {
+            let row = this._rows.get(entry);
+            if (row) {
+                row.update(entry === firstEntry);
+                if (this._list.get_child_at_index(index) !== row)
+                    this._list.set_child_at_index(row, index);
+            } else {
+                row = new HistoryRow(entry, this._actionsManager, entry === firstEntry, this._thumbnailCache);
+                row.connect('selected', (_row, item) => this._onSelected(item));
+                row.connect('toggle-pin', (_row, item) => this.manager.toggleFavorite(item));
+                row.connect('deleted', (_row, item) => this.manager.deleteEntry(item));
+                this._list.insert_child_at_index(row, index);
+                this._rows.set(entry, row);
+            }
+        });
+        this._applyFilter();
+    }
+
+    _applyFilter() {
+        if (this._destroyed || !this._scrollView) return;
+        const query = (this._query || '').trim().toLowerCase();
+        let visible = 0;
+        for (const [entry, row] of this._rows) {
+            row.visible = (!this._onlyFavorites || entry.isFavorite()) &&
+                (!query || entry.getLowerStringValue().includes(query));
+            if (row.visible) visible++;
+        }
+        this._scrollView.visible = visible > 0;
+        this._empty.visible = visible === 0;
+        this._emptyTitle.text = this._onlyFavorites ? _('No pinned items') : _('Nothing copied yet');
+        this._emptyHint.text = this._onlyFavorites
+            ? _('Use the pin button to save items here.') : _('Copy something and it will appear here.');
+    }
+
+    _onSelected(entry) {
+        if (this._destroyed) return;
+        try {
+            this.closeActions();
+            this.manager.selectItem(entry);
+            if (!this._destroyed) this.extension._closeAndPaste(this.onClosed);
+        } catch (error) { console.error('WinV select:', error); }
+    }
+
+    _confirmClear() {
+        if (this._destroyed) return;
+        const clear = () => this.manager.clearAll()
+            .then(() => { if (!this._destroyed) this._rebuildRows(); })
+            .catch(error => console.error('WinV clear:', error));
+        if (this.settings.get_boolean('confirm-clear')) {
+            this.onClosed();
+            this._dialogs.open(_('Clear history?'), _('All unpinned items will be removed.'),
+                _('Clear'), _('Cancel'), clear);
+        } else { clear(); }
+    }
+
+    closeActions() { for (const row of this._rows.values()) row.closeActions(); }
+
     destroy() {
         this._destroyed = true;
-        if (this._pasteTimeoutId) {
-            GLib.source_remove(this._pasteTimeoutId);
-            this._pasteTimeoutId = null;
-        }
-        if (this._disconnectManager) {
-            this._disconnectManager();
-            this._disconnectManager = null;
-        }
+        this.closeActions();
+        if (this._refreshId) GLib.source_remove(this._refreshId);
+        this._refreshId = null;
+        this._disconnectManager?.();
+        this._disconnectManager = null;
         this._dialogs.destroy();
+        this.actor?.destroy();
+        this._rows.clear();
+        this._thumbnailCache.clear();
+        this._actionsManager = null;
+        this._list = null;
+        this._scrollView = null;
+        this._empty = null;
+        this._emptyIcon = null;
+        this._emptyTitle = null;
+        this._emptyHint = null;
+        this._heading = null;
+        this.actor = null;
+        this.manager = null;
+        this.settings = null;
+        this.extension = null;
+        this.onClosed = null;
     }
 }

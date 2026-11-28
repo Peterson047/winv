@@ -8,9 +8,10 @@
 // straight to menu.box — the same St.BoxLayout the menu uses for its items.
 //
 // Layout (top to bottom in menu.box):
-//   [top bar: 📋 😀 ............ ⚙ ✕]   <- drag handle + actions
-//   [search entry]                       <- emoji tab only
-//   [content: clipboard list OR emoji grid]
+//   [top bar: WinV Clipboard ............. ⚙ ✕] <- drag handle + actions
+//   [navigation: 📋 😀 (•_•) ƒ(x) ♡]           <- 5-tab switcher
+//   [search entry]                              <- Emojis / Kaomojis / Symbols tabs
+//   [content: active tab view]
 
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
@@ -18,25 +19,30 @@ import GLib from 'gi://GLib';
 
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-
 import { ClipboardView } from './clipboardView.js';
 import { EmojiView } from './emojiView.js';
+import { winvIcon } from './icons.js';
+import { CharacterView } from './characterView.js';
 
 const TAB_CLIPBOARD = 'clipboard';
 const TAB_EMOJI = 'emoji';
+const TAB_FAVORITES = 'favorites';
+const TAB_KAOMOJI = 'kaomoji';
+const TAB_SYMBOLS = 'symbols';
 
 const TAB_ICONS = {
-    [TAB_CLIPBOARD]: 'edit-paste-symbolic',
-    [TAB_EMOJI]:     'face-smile-symbolic',
+    [TAB_CLIPBOARD]: 'clipboard',
+    [TAB_EMOJI]: 'smile',
+    [TAB_FAVORITES]: 'heart',
+    [TAB_KAOMOJI]: 'kaomoji',
 };
 
+const SEARCH_DEBOUNCE_MS = 45;
+
 export class WinvContent {
-    constructor({ manager, settings, registry, extension, popup, emojiData, onClosed }) {
+    constructor({ manager, settings, extension, popup, emojiData, onClosed }) {
         this.manager = manager;
         this.settings = settings;
-        this.registry = registry;
         this.extension = extension;
         this.popup = popup;
         this.onClosed = onClosed;
@@ -45,57 +51,85 @@ export class WinvContent {
         this._activeTab = TAB_CLIPBOARD;
         this._clipboardView = null;
         this._emojiView = null;
+        this._characterViews = null;
+        this._tabButtons = null;
+        this._menu = null;
+        this._search = null;
+        this._contentBox = null;
+        this._dragHandle = null;
+        this._settingsButton = null;
+        this._menuStateId = 0;
+        this._searchTextChangedId = 0;
+        this._searchMappedId = 0;
+        this._dragPressId = 0;
+        this._prefsIdleId = null;
+        this._searchTimeoutId = null;
+        this._syncingSearch = false;
         this._dragId = null;
+        this._dragActor = null;
+        this._destroyed = false;
     }
 
     buildInto(menu) {
         this._menu = menu;
 
-        // ---- Top bar: tab icons (left) + settings/close (right) ----
-        const topBar = new St.BoxLayout({ style_class: 'winv-topbar winv-drag-handle' });
-        this._makeDraggable(topBar);
-
-        this._tabClipBtn = this._tabButton(TAB_CLIPBOARD);
-        this._tabEmojiBtn = this._tabButton(TAB_EMOJI);
-        topBar.add_child(this._tabClipBtn);
-        topBar.add_child(this._tabEmojiBtn);
-
-        // Expander fills the space between tabs and the right-side actions.
-        topBar.add_child(new St.Widget({ x_expand: true }));
-
-        topBar.add_child(this._iconButton('emblem-system-symbolic', () => {
-            // Close the menu, then open preferences after it's fully closed.
-            // We use a flag + the menu's open-state-changed signal instead of
-            // a blind timeout, so the prefs window opens at the right moment.
-            this._openPrefsOnClose = true;
-            this.onClosed();
-        }));
-        topBar.add_child(this._iconButton('window-close-symbolic', () => this.onClosed()));
-
+        // ---- Top bar: draggable title + settings/close (right) ----
+        const topBar = new St.BoxLayout({
+            style_class: 'winv-topbar',
+        });
+        this._dragHandle = new St.Label({
+            text: _('WinV Clipboard'), style_class: 'winv-title',
+            x_expand: true, y_align: Clutter.ActorAlign.FILL, reactive: true,
+        });
+        this._makeDraggable(this._dragHandle);
+        topBar.add_child(this._dragHandle);
+        this._settingsButton = this._iconButton('settings', () => {
+            this.onClosed?.();
+            if (this._prefsIdleId) return;
+            this._prefsIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                this._prefsIdleId = null;
+                if (!this._destroyed) this.extension?.openPreferences();
+                return GLib.SOURCE_REMOVE;
+            });
+        }, _('Preferences'));
+        topBar.add_child(this._settingsButton);
+        topBar.add_child(this._iconButton('close', () => this.onClosed?.(), _('Close')));
         menu.box.add_child(topBar);
 
-        // ---- Conditional search (emoji tab only; clipboard has none, like Win11) ----
+        const navigation = new St.BoxLayout({style_class: 'winv-navigation'});
+        this._tabButtons = new Map();
+        for (const [id, label] of [[TAB_CLIPBOARD, _('Clipboard')],
+            [TAB_EMOJI, _('Emojis')], [TAB_KAOMOJI, _('Kaomojis')],
+            [TAB_SYMBOLS, _('Symbols')], [TAB_FAVORITES, _('Pinned')]]) {
+            const button = this._tabButton(id, label);
+            this._tabButtons.set(id, button);
+            navigation.add_child(button);
+        }
+        navigation.add_child(new St.Widget({x_expand: true}));
+        menu.box.add_child(navigation);
+
+        // ---- Conditional search (Emojis, Kaomojis, and Symbols tabs; Clipboard/Pinned have none) ----
         this._search = new St.Entry({
-            style_class: 'winv-search search-entry',
+            style_class: 'winv-search',
             can_focus: true,
-            hint_text: _('Pesquisar emoji…'),
+            hint_text: _('Search emojis…'),
             track_hover: true,
             x_expand: true,
         });
-        this._search.set_primary_icon(new St.Icon({ icon_name: 'edit-find-symbolic', icon_size: 16 }));
-        this._search.get_clutter_text().connect('text-changed', () => this._onSearchChanged());
-        this._search.visible = false; // hidden on clipboard tab
+        this._search.set_primary_icon(winvIcon('search', 16));
+        this._searchTextChangedId = this._search.get_clutter_text().connect('text-changed',
+            () => this._onSearchChanged());
+        this._search.visible = false; // hidden on clipboard/pinned tabs
         menu.box.add_child(this._search);
 
         // ---- Content area ----
         this._contentBox = new St.BoxLayout({ vertical: true, x_expand: true, y_expand: true });
         menu.box.add_child(this._contentBox);
 
-        // Instantiate both views once (BUG-12)
+        // Instantiate all views once for fast tab switching.
         this._clipboardView = new ClipboardView({
             manager: this.manager,
             settings: this.settings,
-            registry: this.registry,
             extension: this.extension,
             onClosed: this.onClosed,
         });
@@ -108,51 +142,43 @@ export class WinvContent {
             onClosed: this.onClosed,
             searchEntry: this._search,
         });
-        // Seed the dataset before build() (when the category bar / grid don't
-        // exist yet setData just stores _all; build() does the first render).
+        // Seed the dataset before build() so the category bar is populated;
+        // switchTab(TAB_EMOJI) -> refresh() performs the first grid _populate().
         this._emojiView.setData(this._emojiData);
         const emojiContent = this._emojiView.build();
         this._contentBox.add_child(emojiContent);
+
+        this._characterViews = new Map();
+        for (const kind of [TAB_KAOMOJI, TAB_SYMBOLS]) {
+            const view = new CharacterView({kind, extension: this.extension, onClosed: this.onClosed});
+            this._characterViews.set(kind, view);
+            this._contentBox.add_child(view.build());
+        }
 
         // Set initial visibility states
         this._clipboardView.actor.visible = (this._activeTab === TAB_CLIPBOARD);
         this._emojiView.actor.visible = (this._activeTab === TAB_EMOJI);
 
-        // Focus the search shortly after the menu opens (emoji tab only).
-        // Also: open preferences after the menu closes (flag set by the ⚙ button).
-        menu.connect('open-state-changed', (_m, isOpen) => {
+        // Focus the search shortly after the menu opens on searchable tabs.
+        this._menuStateId = menu.connect('open-state-changed', (_m, isOpen) => {
             if (isOpen) {
-                // BUG-13: Refresh clipboard entries and relative times
-                if (this._clipboardView) {
-                    this._clipboardView.refresh();
-                }
-                if (this._activeTab === TAB_EMOJI && this._search && !this._search.is_destroyed?.()) {
-                    if (this._search.mapped) {
-                        global.stage.set_key_focus(this._search);
-                    } else {
-                        const mapId = this._search.connect('notify::mapped', () => {
-                            if (this._search.mapped && !this._search.is_destroyed?.()) {
-                                global.stage.set_key_focus(this._search);
-                                this._search.disconnect(mapId);
-                            }
-                        });
-                    }
-                }
+                if (this._activeTab === TAB_CLIPBOARD || this._activeTab === TAB_FAVORITES)
+                    this._clipboardView?.refresh({ onlyIfNeeded: true });
+                this._focusSearch();
             } else {
+                this._clipboardView?.closeActions();
+                this._clipboardView?.markStale();
                 this._cancelDrag();
-                if (this._openPrefsOnClose) {
-                    this._openPrefsOnClose = false;
-                    this.extension.openPreferences();
-                }
             }
         });
+        this._searchMappedId = this._search.connect('notify::mapped', () => this._focusSearch());
     }
 
-    _iconButton(iconName, onClick) {
+    _iconButton(iconName, onClick, label) {
         const btn = new St.Button({
             style_class: 'winv-header-btn',
             can_focus: true,
-            child: new St.Icon({ icon_name: iconName, icon_size: 16 }),
+            child: winvIcon(iconName, 16), accessible_name: label,
         });
         btn.connect('clicked', onClick);
         return btn;
@@ -165,58 +191,105 @@ export class WinvContent {
     // instance so a later buildInto() picks it up. Forwards to the emoji view
     // only if it has been built; otherwise setData is applied during build().
     setEmojiData(data) {
+        if (this._destroyed) return;
         this._emojiData = data || [];
         this._emojiView?.setData(this._emojiData);
+    }
+
+    refreshRecentEmojis() {
+        if (!this._destroyed) this._emojiView?.refreshRecent();
+    }
+
+    _focusSearch() {
+        if (!this._destroyed && this._menu?.isOpen &&
+            this._search?.visible && this._search.mapped)
+            this._search.grab_key_focus();
     }
 
     // Public read access to the currently-active tab so extension.js can
     // implement its open() toggle without reading the private _activeTab.
     get activeTab() { return this._activeTab; }
 
-    _tabButton(tabId) {
+    _tabButton(tabId, label) {
+        const column = new St.BoxLayout({vertical: true, style_class: 'winv-nav-content'});
+        column.add_child(tabId === TAB_SYMBOLS
+            ? new St.Label({text: 'ƒ(x)', style_class: 'winv-symbol-tab', x_align: Clutter.ActorAlign.CENTER})
+            : winvIcon(TAB_ICONS[tabId], 20));
+        column.add_child(new St.Widget({style_class: 'winv-nav-underline'}));
         const btn = new St.Button({
-            style_class: 'winv-tab winv-tab-icon',
-            can_focus: true,
-            checked: this._activeTab === tabId,
-            child: new St.Icon({ icon_name: TAB_ICONS[tabId], icon_size: 18 }),
+            style_class: 'winv-nav-tab', can_focus: true,
+            checked: this._activeTab === tabId, accessible_name: label, child: column,
         });
         btn.connect('clicked', () => this.switchTab(tabId));
         return btn;
     }
 
-    switchTab(tabId) {
-        if (this._activeTab === tabId) return;
-
-        this._activeTab = tabId;
-        this._tabClipBtn.checked = tabId === TAB_CLIPBOARD;
-        this._tabEmojiBtn.checked = tabId === TAB_EMOJI;
-
-        // Search is only shown on the emoji tab (Windows 11 style).
-        this._search.set_text('');
-        this._search.visible = (tabId === TAB_EMOJI);
-
-        if (this._clipboardView) {
-            this._clipboardView.actor.visible = (tabId === TAB_CLIPBOARD);
-            if (tabId === TAB_CLIPBOARD) {
-                this._clipboardView.setFilter('');
-            }
-        }
-        if (this._emojiView) {
-            this._emojiView.actor.visible = (tabId === TAB_EMOJI);
-            if (tabId === TAB_EMOJI) {
-                this._emojiView.setQuery('');
-                this._emojiView.refresh();
-            }
+    _cancelSearchDebounce() {
+        if (this._searchTimeoutId) {
+            GLib.source_remove(this._searchTimeoutId);
+            this._searchTimeoutId = null;
         }
     }
 
-    _onSearchChanged() {
-        const text = this._search.get_text();
-        if (this._activeTab === TAB_CLIPBOARD && this._clipboardView) {
-            this._clipboardView.setFilter(text);
-        } else if (this._activeTab === TAB_EMOJI && this._emojiView) {
-            this._emojiView.setQuery(text);
+    switchTab(tabId) {
+        if (this._destroyed || this._activeTab === tabId) return;
+
+        this._activeTab = tabId;
+        for (const [id, button] of this._tabButtons) button.checked = id === tabId;
+        this._clipboardView?.closeActions();
+
+        this._cancelSearchDebounce();
+        if (this._search.get_text() !== '') {
+            this._syncingSearch = true;
+            try {
+                this._search.set_text('');
+            } finally {
+                this._syncingSearch = false;
+            }
         }
+        const showSearch = ![TAB_CLIPBOARD, TAB_FAVORITES].includes(tabId);
+        this._search.visible = showSearch;
+        this._search.hint_text = tabId === TAB_KAOMOJI ? _('Search kaomojis…')
+            : tabId === TAB_SYMBOLS ? _('Search symbols…') : _('Search emojis…');
+
+        if (this._clipboardView) {
+            this._clipboardView.actor.visible = !showSearch;
+            if (!showSearch)
+                this._clipboardView.showTab({onlyFavorites: tabId === TAB_FAVORITES, query: ''});
+        }
+        if (this._emojiView) {
+            this._emojiView.actor.visible = (tabId === TAB_EMOJI);
+            if (tabId === TAB_EMOJI)
+                this._emojiView.refresh({resetQuery: true});
+        }
+        for (const [kind, view] of this._characterViews) {
+            view.actor.visible = tabId === kind;
+            if (tabId === kind) view.setQuery('');
+        }
+        this._focusSearch();
+    }
+
+    _onSearchChanged() {
+        if (this._destroyed || this._syncingSearch || !this._search) return;
+        this._cancelSearchDebounce();
+        const text = this._search.get_text();
+        const apply = () => {
+            if (this._destroyed) return;
+            if (this._activeTab === TAB_EMOJI && this._emojiView) {
+                this._emojiView.setQuery(text);
+            } else {
+                this._characterViews?.get(this._activeTab)?.setQuery(text);
+            }
+        };
+        if (!text.trim()) {
+            apply();
+            return;
+        }
+        this._searchTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SEARCH_DEBOUNCE_MS, () => {
+            this._searchTimeoutId = null;
+            apply();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     // Drag: press on the top bar -> track motion on the stage until release.
@@ -224,56 +297,83 @@ export class WinvContent {
         if (actor._winvDragWired) return;
         actor._winvDragWired = true;
 
-        actor.connect('button-press-event', (_a, event) => {
-            if (event.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
+        this._dragPressId = actor.connect('button-press-event', (_a, event) => {
+            if (this._destroyed || event.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
             if (!this._menu || !this._menu.isOpen) return Clutter.EVENT_PROPAGATE;
             const menuActor = this._menu.actor;
             if (!menuActor) return Clutter.EVENT_PROPAGATE;
 
             const [startX, startY] = event.get_coords();
-            const [winStartX, winStartY] = menuActor.get_position();
+            this._cancelDrag();
+            this._dragActor = actor;
+            actor.add_style_pseudo_class('dragging');
+            let lastX = startX, lastY = startY;
 
-            this._dragId = global.stage.connect('captured-event', (_s, ev) => {
-                const type = ev.type();
-                if (type === Clutter.EventType.MOTION) {
-                    const [x, y] = ev.get_coords();
-                    this._nudgeMenu(x - startX, y - startY, winStartX, winStartY);
-                    return Clutter.EVENT_STOP;
+            // Read pointer position only while dragging. GNOME 50's modal
+            // gesture dispatch does not reliably forward motion/release through
+            // stage::captured-event after this press starts the interaction.
+            this._dragId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => {
+                const [x, y, modifiers] = global.get_pointer();
+                if (this._destroyed || !this._menu?.isOpen || !(modifiers & Clutter.ModifierType.BUTTON1_MASK)) {
+                    this._dragId = null;
+                    this._dragActor?.remove_style_pseudo_class('dragging');
+                    this._dragActor = null;
+                    return GLib.SOURCE_REMOVE;
                 }
-                if (type === Clutter.EventType.BUTTON_RELEASE) {
-                    this._cancelDrag();
-                    return Clutter.EVENT_STOP;
-                }
-                return Clutter.EVENT_PROPAGATE;
+                if (x !== lastX || y !== lastY) this.popup?.moveBy(x - lastX, y - lastY);
+                lastX = x;
+                lastY = y;
+                return GLib.SOURCE_CONTINUE;
             });
             return Clutter.EVENT_STOP;
         });
     }
 
-    // Reposition the open menu, clamped to monitor. Guard against destroyed menu.
-    _nudgeMenu(dx, dy, winStartX, winStartY) {
-        if (!this._menu || !this._menu.isOpen) return;
-        const actor = this._menu.actor;
-        if (!actor) return;
-        let x = winStartX + dx, y = winStartY + dy;
-        const monitor = Main.layoutManager.currentMonitor;
-        const w = actor.width || 0, h = actor.height || 0;
-        const M = 8;
-        x = Math.max(monitor.x + M, Math.min(x, monitor.x + monitor.width - w - M));
-        y = Math.max(monitor.y + M, Math.min(y, monitor.y + monitor.height - h - M));
-        try { actor.set_position(x, y); } catch (e) { /* mid-teardown */ }
-    }
-
     _cancelDrag() {
         if (this._dragId) {
-            global.stage.disconnect(this._dragId);
+            GLib.source_remove(this._dragId);
             this._dragId = null;
         }
+        this._dragActor?.remove_style_pseudo_class('dragging');
+        this._dragActor = null;
     }
 
     destroy() {
+        this._destroyed = true;
+        this._cancelSearchDebounce();
+        if (this._prefsIdleId) GLib.source_remove(this._prefsIdleId);
+        this._prefsIdleId = null;
+        if (this._menuStateId && this._menu) this._menu.disconnect(this._menuStateId);
+        this._menuStateId = 0;
+        if (this._searchTextChangedId && this._search)
+            this._search.get_clutter_text()?.disconnect(this._searchTextChangedId);
+        this._searchTextChangedId = 0;
+        if (this._searchMappedId && this._search)
+            this._search.disconnect(this._searchMappedId);
+        this._searchMappedId = 0;
+        if (this._dragPressId && this._dragHandle)
+            this._dragHandle.disconnect(this._dragPressId);
+        this._dragPressId = 0;
         this._cancelDrag();
         if (this._clipboardView) { this._clipboardView.destroy(); this._clipboardView = null; }
         if (this._emojiView)     { this._emojiView.destroy();     this._emojiView = null; }
+        if (this._characterViews) {
+            for (const view of this._characterViews.values()) view.destroy();
+            this._characterViews.clear();
+            this._characterViews = null;
+        }
+        this._tabButtons?.clear();
+        this._tabButtons = null;
+        this._menu = null;
+        this._search = null;
+        this._contentBox = null;
+        this._dragHandle = null;
+        this._settingsButton = null;
+        this.extension = null;
+        this.manager = null;
+        this.settings = null;
+        this.popup = null;
+        this.onClosed = null;
+        this._emojiData = [];
     }
 }

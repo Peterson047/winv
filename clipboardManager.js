@@ -10,7 +10,6 @@
 //   type === Meta.SelectionType.SELECTION_CLIPBOARD
 
 import GLib from 'gi://GLib';
-import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -18,7 +17,6 @@ import St from 'gi://St';
 import { ClipboardEntry, trimHistory } from './registry.js';
 import { CLIPBOARD_MIMETYPES, MIMETYPE_NORMALIZE } from './constants.js';
 
-const SUPPRESS_REARM_MS = 150;
 const SAVE_DEBOUNCE_MS = 400;
 const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10MB limit
 
@@ -38,8 +36,11 @@ export class ClipboardManager {
 
         // Reentrancy guard: when WE write to the clipboard (item reselected),
         // owner-changed fires again — skip it.
-        this._suppressCount = 0;
-        this._rearmTimeoutId = null;
+        this._writingClipboard = false;
+        this._ownSource = null;
+        this._readGeneration = 0;
+        this._initialized = false;
+        this._settingsIds = [];
 
         this._listeners = [];
     }
@@ -61,107 +62,103 @@ export class ClipboardManager {
         }
     }
 
-    async init() {
+    async init(cancellable = null) {
         // Load persisted history first so the popup is populated immediately.
-        this.entries = await this.registry.read();
+        const entries = await this.registry.read(cancellable);
+        if (this._destroyed || cancellable?.is_cancelled()) return;
+        this.entries = entries;
+        this._initialized = true;
+        this._emitChanged();
     }
 
     start() {
+        if (this._destroyed || this._selection) return;
         const display = Shell.Global.get().get_display();
         this._selection = display.get_selection();
         this._selectionOwnerChangedId =
-            this._selection.connect('owner-changed', (_sel, type) => {
-                if (type === Meta.SelectionType.SELECTION_CLIPBOARD)
-                    this._onClipboardChanged().catch(e => console.error('WinV owner-changed:', e));
+            this._selection.connect('owner-changed', (_sel, type, source) => {
+                if (type !== Meta.SelectionType.SELECTION_CLIPBOARD) return;
+                ++this._readGeneration;
+                if (this._writingClipboard) {
+                    this._ownSource = source;
+                    return;
+                }
+                if (!source || source === this._ownSource) return;
+                this._ownSource = null;
+                this._onClipboardChanged().catch(e => console.error('WinV owner-changed:', e));
             });
+        this._settingsIds.push(this.settings.connect('changed::history-size', () => {
+            this._trim();
+            this._scheduleSave();
+            this._emitChanged();
+        }));
+        this._onClipboardChanged().catch(e => console.error('WinV initial clipboard:', e));
     }
 
     stop() {
         this._destroyed = true;
+        ++this._readGeneration;
         if (this._selectionOwnerChangedId && this._selection) {
             this._selection.disconnect(this._selectionOwnerChangedId);
             this._selectionOwnerChangedId = null;
         }
-        if (this._rearmTimeoutId) {
-            GLib.source_remove(this._rearmTimeoutId);
-            this._rearmTimeoutId = null;
-        }
+        for (const id of this._settingsIds) this.settings.disconnect(id);
+        this._settingsIds = [];
         this._selection = null;
-        this._flushSaveNow();
+        this._ownSource = null;
+        this._listeners = [];
+        return this._flushSaveNow();
     }
 
-    // Read the current clipboard content, testing only available mimetypes.
+    // Request only advertised types: St.Clipboard callbacks can run synchronously
+    // for unsupported formats. Prefer images, then fall back to plain text.
     async _readContent() {
-        const availableMimes = this.clipboard.get_mimetypes(CLIPBOARD_TYPE);
-        if (!availableMimes || availableMimes.length === 0) return null;
-        
-        // Security check: Ignore password managers (e.g. 1Password, KeePassXC)
-        if (availableMimes.includes('x-kde-passwordManagerHint') ||
-            availableMimes.includes('application/x-keepass-clipboard') ||
-            availableMimes.includes('x-mac-creds') ||
-            availableMimes.includes('secret')) {
-            return null;
+        const available = this.clipboard.get_mimetypes(CLIPBOARD_TYPE) ?? [];
+        const sensitive = ['x-kde-passwordManagerHint', 'application/x-keepass-clipboard',
+            'x-mac-creds', 'secret'];
+        if (sensitive.some(type => available.includes(type))) return null;
+
+        for (const type of CLIPBOARD_MIMETYPES) {
+            if (!available.includes(type)) continue;
+            if (type.startsWith('image/') && !this.settings.get_boolean('cache-images')) continue;
+            const data = await new Promise((resolve, reject) =>
+                this.clipboard.get_content(CLIPBOARD_TYPE, type, (_clipboard, bytes) => {
+                    try {
+                        if (!bytes || !bytes.get_size() || bytes.get_size() > MAX_PAYLOAD_SIZE) {
+                            resolve(null);
+                            return;
+                        }
+                        // St lends this GBytes only for the callback. Copy before
+                        // returning to native code; awaiting the wrapper uses freed memory.
+                        resolve(new Uint8Array(bytes.get_data()));
+                    } catch (e) { reject(e); }
+                }));
+            if (this._destroyed) return null;
+            if (!data?.length) continue;
+            const mimetype = MIMETYPE_NORMALIZE[type] ?? type;
+            const content = ClipboardEntry.isTextMimetype(mimetype)
+                ? new TextDecoder().decode(data) : data;
+            if (mimetype.startsWith('image/') && !this.settings.get_boolean('cache-images')) continue;
+            return new ClipboardEntry(mimetype, content);
         }
-
-        // Find the first available mimetype that matches our accepted list
-        let targetMime = null;
-        for (let type of CLIPBOARD_MIMETYPES) {
-            if (availableMimes.includes(type)) {
-                targetMime = type;
-                break;
-            }
-        }
-        
-        if (!targetMime) return null;
-
-        const result = await new Promise(resolve =>
-            this.clipboard.get_content(CLIPBOARD_TYPE, targetMime, (_cb, bytes) => {
-                if (bytes === null || bytes.get_size() === 0) { resolve(null); return; }
-                
-                // DoS protection check: Prevent gigantic buffers from freezing the Shell when calculating hashes
-                if (bytes.get_size() > MAX_PAYLOAD_SIZE) {
-                    console.warn(`WinV: Ignorando clipboard com mais de ${MAX_PAYLOAD_SIZE} bytes (proteção DoS).`);
-                    resolve(null);
-                    return;
-                }
-
-                // GNOME mangles UTF8_STRING on 2nd+ copy; normalize it back.
-                // (gnome-shell#8233)
-                if (MIMETYPE_NORMALIZE[targetMime]) targetMime = MIMETYPE_NORMALIZE[targetMime];
-                
-                // Parse strings early to save memory/cycles
-                let content;
-                if (ClipboardEntry.isTextMimetype(targetMime)) {
-                    content = new TextDecoder().decode(bytes.get_data());
-                } else {
-                    content = bytes.get_data();
-                }
-
-                resolve(new ClipboardEntry(targetMime, content, false));
-            }));
-
-        if (!result) return null;
-
-        // Honor the cache-images setting: ignore image copies if disabled.
-        if (result.isImage() && !this.settings.get_boolean('cache-images'))
-            return null;
-
-        return result;
+        return null;
     }
 
     async _onClipboardChanged() {
-        if (this._destroyed || this._suppressCount > 0) return;
+        if (this._destroyed || this._writingClipboard) return;
+        const generation = ++this._readGeneration;
 
-        const entry = await this._readContent();
+        let entry = await this._readContent();
         // The clipboard read is async; disable()/stop() may have run while we
         // awaited. Re-check before mutating state or scheduling a save, otherwise
         // we'd enqueue a debounced write that stop() has already passed (leak).
-        if (this._destroyed || !entry) return;
+        if (this._destroyed || generation !== this._readGeneration || !entry) return;
 
         // Optional whitespace trim for text.
         if (entry.isText() && this.settings.get_boolean('strip-text')) {
             const trimmed = entry.getStringValue().trim();
             if (trimmed === '') return;
+            entry = new ClipboardEntry(entry.mimetype(), trimmed);
         }
 
         this._addEntry(entry);
@@ -184,19 +181,17 @@ export class ClipboardManager {
         this.entries.unshift(entry);
 
         // Enforce cap: drop oldest non-favorite(s) until within size. Single
-        // pass (see trimHistory); delete dropped image blobs from disk.
-        const maxSize = this.settings.get_int('history-size');
-        for (const dropped of trimHistory(this.entries, maxSize)) {
-            if (dropped.isImage())
-                this.registry.deleteEntryFile(dropped).catch(() => {});
-        }
+        // pass (see trimHistory). Registry cleans image blobs after committing.
+        this._trim();
 
         this._scheduleSave();
         this._emitChanged();
     }
 
     selectItem(entry) {
-        this._suppressCount++;
+        if (this._destroyed) return;
+        ++this._readGeneration;
+        this._writingClipboard = true;
         try {
             if (entry.isText()) {
                 this.clipboard.set_text(CLIPBOARD_TYPE, entry.getStringValue());
@@ -204,16 +199,8 @@ export class ClipboardManager {
                 this.clipboard.set_content(CLIPBOARD_TYPE, entry.mimetype(), entry.asBytes());
             }
         } finally {
-            // Re-arm after a short tick so our own write's owner-changed is skipped.
-            if (this._rearmTimeoutId) {
-                GLib.source_remove(this._rearmTimeoutId);
-                if (this._suppressCount > 0) this._suppressCount--;
-            }
-            this._rearmTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SUPPRESS_REARM_MS, () => {
-                this._rearmTimeoutId = null;
-                if (this._suppressCount > 0) this._suppressCount--;
-                return GLib.SOURCE_REMOVE;
-            });
+            // Suppress our source, not all copies during an arbitrary time window.
+            this._writingClipboard = false;
         }
 
         if (this.settings.get_boolean('move-item-first')) {
@@ -229,44 +216,36 @@ export class ClipboardManager {
     }
 
     toggleFavorite(entry) {
+        if (this._destroyed) return;
         entry.favorite = !entry.isFavorite();
+        this._trim();
         this._scheduleSave();
         this._emitChanged();
     }
 
     deleteEntry(entry) {
+        if (this._destroyed) return;
         const idx = this.entries.indexOf(entry);
         if (idx >= 0) {
             this.entries.splice(idx, 1);
-            if (entry.isImage())
-                this.registry.deleteEntryFile(entry).catch(() => {});
             this._scheduleSave();
             this._emitChanged();
         }
     }
 
     async clearAll() {
+        if (this._destroyed) return;
         // Keep favorites, drop everything else.
-        const removed = this.entries.filter(e => !e.isFavorite());
         this.entries = this.entries.filter(e => e.isFavorite());
-        for (const e of removed) {
-            if (e.isImage())
-                await this.registry.deleteEntryFile(e).catch(() => {});
-        }
         this._scheduleSave();
         this._emitChanged();
     }
 
-    filtered(query, onlyFavorites) {
-        const q = query.trim().toLowerCase();
-        return this.entries.filter(e => {
-            if (onlyFavorites && !e.isFavorite()) return false;
-            if (!q) return true;
-            return e.getStringValue().toLowerCase().includes(q);
-        });
+    // Debounced persistence: coalesce rapid bursts of copies.
+    _trim() {
+        trimHistory(this.entries, Math.max(0, Math.min(1000, this.settings.get_int('history-size'))));
     }
 
-    // Debounced persistence: coalesce rapid bursts of copies.
     _scheduleSave() {
         if (this._destroyed || this._saveTimeoutId) return;
         this._saveTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SAVE_DEBOUNCE_MS, () => {
@@ -282,7 +261,8 @@ export class ClipboardManager {
             GLib.source_remove(this._saveTimeoutId);
             this._saveTimeoutId = null;
         }
-        if (!this._destroyed)
-            this.registry.write(this.entries).catch(e => console.error('WinV save:', e));
+        if (this._initialized)
+            return this.registry.write(this.entries).catch(e => console.error('WinV save:', e));
+        return Promise.resolve();
     }
 }

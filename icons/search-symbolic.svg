@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" version="1.1" id="svg1">
+  <defs id="defs1" />
+  <g fill="none" stroke="#808080" stroke-width="1.8" stroke-linecap="round" id="g1">
+    <path style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill:#808080;stroke:none;stroke-linecap:butt;enable-background:accumulate;stop-color:#000000;stop-opacity:1;opacity:1" d="m 10.5,2.0996094 c -4.6285317,0 -8.4003906,3.7718589 -8.4003906,8.4003906 0,4.628532 3.7718589,8.400391 8.4003906,8.400391 4.628532,0 8.400391,-3.771859 8.400391,-8.400391 0,-4.6285317 -3.771859,-8.4003906 -8.400391,-8.4003906 z m 0,1.8007812 c 3.65574,0 6.599609,2.9438699 6.599609,6.5996094 0,3.65574 -2.943869,6.599609 -6.599609,6.599609 -3.6557395,0 -6.5996094,-2.943869 -6.5996094,-6.599609 0,-3.6557395 2.9438699,-6.5996094 6.5996094,-6.5996094 z" id="circle1" />
+    <path style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill:#808080;stroke:none;stroke-linecap:butt;enable-background:accumulate;stop-color:#000000;stop-opacity:1;opacity:1" d="m 15.363281,15.363281 a 0.89999998,0.89999998 0 0 0 0,1.273438 l 6,6 a 0.89999998,0.89999998 0 0 0 1.273438,0 0.89999998,0.89999998 0 0 0 0,-1.273438 l -6,-6 a 0.89999998,0.89999998 0 0 0 -1.273438,0 z" id="path1" />
+  </g>
+</svg>

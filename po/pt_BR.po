@@ -1,0 +1,898 @@
+# Portuguese (Brazil) translations for winv.
+# Copyright (C) 2026 Peterson047
+# This file is distributed under the same license as the winv project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: winv 1.0.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-11-26 13:15-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: pt_BR\n"
+"Language-Team: pt_BR <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.17.0\n"
+
+#: characterData.js:10
+msgid "Currencies"
+msgstr "Moedas"
+
+#: characterData.js:11
+msgid "Dollar"
+msgstr "Dólar"
+
+#: characterData.js:12
+msgid "Euro"
+msgstr "Euro"
+
+#: characterData.js:13
+msgid "Pound"
+msgstr "Libra"
+
+#: characterData.js:14
+msgid "Yen / Yuan"
+msgstr "Iene / Yuan"
+
+#: characterData.js:15
+msgid "Brazilian Real"
+msgstr "Real brasileiro"
+
+#: characterData.js:16
+msgid "Bitcoin"
+msgstr "Bitcoin"
+
+#: characterData.js:17
+msgid "Cent"
+msgstr "Centavo"
+
+#: characterData.js:18
+msgid "Indian Rupee"
+msgstr "Rúpia indiana"
+
+#: characterData.js:19
+msgid "Won"
+msgstr "Won"
+
+#: characterData.js:20
+msgid "Turkish Lira"
+msgstr "Lira turca"
+
+#: characterData.js:21
+msgid "Ruble"
+msgstr "Rublo"
+
+#: characterData.js:22
+msgid "Dong"
+msgstr "Dong"
+
+#: characterData.js:24
+msgid "Math"
+msgstr "Matemática"
+
+#: characterData.js:25
+msgid "Plus-minus"
+msgstr "Mais ou menos"
+
+#: characterData.js:26
+msgid "Infinity"
+msgstr "Infinito"
+
+#: characterData.js:27
+msgid "Not equal"
+msgstr "Diferente"
+
+#: characterData.js:28
+msgid "Approximately equal"
+msgstr "Aproximadamente igual"
+
+#: characterData.js:29
+msgid "Less than or equal"
+msgstr "Menor ou igual"
+
+#: characterData.js:30
+msgid "Greater than or equal"
+msgstr "Maior ou igual"
+
+#: characterData.js:31
+msgid "Division"
+msgstr "Divisão"
+
+#: characterData.js:32
+msgid "Multiplication"
+msgstr "Multiplicação"
+
+#: characterData.js:33
+msgid "Square root"
+msgstr "Raiz quadrada"
+
+#: characterData.js:34
+msgid "Pi"
+msgstr "Pi"
+
+#: characterData.js:35
+msgid "Sigma / Sum"
+msgstr "Sigma / Somatório"
+
+#: characterData.js:36
+msgid "Delta"
+msgstr "Delta"
+
+#: characterData.js:37
+msgid "Integral"
+msgstr "Integral"
+
+#: characterData.js:38
+msgid "Per mille"
+msgstr "Por mil"
+
+#: characterData.js:39
+msgid "Degree"
+msgstr "Grau"
+
+#: characterData.js:40
+msgid "Partial derivative"
+msgstr "Derivada parcial"
+
+#: characterData.js:41
+msgid "Summation"
+msgstr "Somatória"
+
+#: characterData.js:42
+msgid "Product"
+msgstr "Produtório"
+
+#: characterData.js:43
+msgid "Empty set"
+msgstr "Conjunto vazio"
+
+#: characterData.js:44
+msgid "Element of"
+msgstr "Pertence a"
+
+#: characterData.js:45
+msgid "Not an element of"
+msgstr "Não pertence a"
+
+#: characterData.js:46
+msgid "Intersection"
+msgstr "Interseção"
+
+#: characterData.js:47
+msgid "Union"
+msgstr "União"
+
+#: characterData.js:48
+msgid "Squared"
+msgstr "Ao quadrado"
+
+#: characterData.js:49
+msgid "Cubed"
+msgstr "Ao cubo"
+
+#: characterData.js:50
+msgid "One half"
+msgstr "Um meio"
+
+#: characterData.js:51
+msgid "One quarter"
+msgstr "Um quarto"
+
+#: characterData.js:52
+msgid "Three quarters"
+msgstr "Três quartos"
+
+#: characterData.js:54
+msgid "Punctuation & Symbols"
+msgstr "Pontuação e símbolos"
+
+#: characterData.js:55
+msgid "Em dash"
+msgstr "Travessão"
+
+#: characterData.js:56
+msgid "En dash"
+msgstr "Meia-risca"
+
+#: characterData.js:57
+msgid "Left guillemet"
+msgstr "Aspas angulares à esquerda"
+
+#: characterData.js:58
+msgid "Right guillemet"
+msgstr "Aspas angulares à direita"
+
+#: characterData.js:59
+msgid "Trademark"
+msgstr "Marca comercial"
+
+#: characterData.js:60
+msgid "Copyright"
+msgstr "Direitos autorais"
+
+#: characterData.js:61
+msgid "Registered trademark"
+msgstr "Marca registrada"
+
+#: characterData.js:62
+msgid "Ellipsis"
+msgstr "Reticências"
+
+#: characterData.js:63
+msgid "Bullet"
+msgstr "Marcador"
+
+#: characterData.js:64
+msgid "Middle dot"
+msgstr "Ponto médio"
+
+#: characterData.js:65
+msgid "Section sign"
+msgstr "Sinal de seção"
+
+#: characterData.js:66
+msgid "Pilcrow"
+msgstr "Parágrafo"
+
+#: characterData.js:67
+msgid "Dagger"
+msgstr "Adaga"
+
+#: characterData.js:68
+msgid "Double dagger"
+msgstr "Adaga dupla"
+
+#: characterData.js:69
+msgid "Left double quote"
+msgstr "Aspas duplas de abertura"
+
+#: characterData.js:70
+msgid "Right double quote"
+msgstr "Aspas duplas de fechamento"
+
+#: characterData.js:71
+msgid "Left single quote"
+msgstr "Aspas simples de abertura"
+
+#: characterData.js:72
+msgid "Right single quote / Apostrophe"
+msgstr "Aspas simples de fechamento / Apóstrofo"
+
+#: characterData.js:73
+msgid "Check mark"
+msgstr "Marca de seleção"
+
+#: characterData.js:74
+msgid "Cross mark"
+msgstr "Marca de cruz"
+
+#: characterData.js:75
+msgid "Star"
+msgstr "Estrela"
+
+#: characterData.js:76
+msgid "Heart"
+msgstr "Coração"
+
+#: characterData.js:78
+msgid "Arrows"
+msgstr "Setas"
+
+#: characterData.js:79
+msgid "Left arrow"
+msgstr "Seta para a esquerda"
+
+#: characterData.js:80
+msgid "Up arrow"
+msgstr "Seta para cima"
+
+#: characterData.js:81
+msgid "Right arrow"
+msgstr "Seta para a direita"
+
+#: characterData.js:82
+msgid "Down arrow"
+msgstr "Seta para baixo"
+
+#: characterData.js:83
+msgid "Left-right arrow"
+msgstr "Seta esquerda-direita"
+
+#: characterData.js:84
+msgid "Up-down arrow"
+msgstr "Seta cima-baixo"
+
+#: characterData.js:85
+msgid "Up-right arrow"
+msgstr "Seta diagonal superior direita"
+
+#: characterData.js:86
+msgid "Down-right arrow"
+msgstr "Seta diagonal inferior direita"
+
+#: characterData.js:87
+msgid "Rightwards double arrow"
+msgstr "Seta dupla para a direita"
+
+#: characterData.js:88
+msgid "Leftwards double arrow"
+msgstr "Seta dupla para a esquerda"
+
+#: characterData.js:89
+msgid "Left-right double arrow"
+msgstr "Seta dupla esquerda-direita"
+
+#: characterData.js:90
+msgid "Return arrow"
+msgstr "Seta de retorno"
+
+#: characterData.js:91
+msgid "Clockwise arrow"
+msgstr "Seta no sentido horário"
+
+#: characterData.js:92
+msgid "Counterclockwise arrow"
+msgstr "Seta no sentido anti-horário"
+
+#: characterData.js:97
+msgid "Happy"
+msgstr "Felizes"
+
+#: characterData.js:98
+msgid "Cheerful smile"
+msgstr "Sorriso alegre"
+
+#: characterData.js:99
+msgid "Cute smile"
+msgstr "Sorriso fofo"
+
+#: characterData.js:100
+msgid "Very happy"
+msgstr "Muito feliz"
+
+#: characterData.js:101
+msgid "Shy smile"
+msgstr "Sorriso tímido"
+
+#: characterData.js:102
+msgid "Celebrating"
+msgstr "Comemorando"
+
+#: characterData.js:103
+msgid "Sparkling magic"
+msgstr "Magia brilhante"
+
+#: characterData.js:104
+msgid "Serene smile"
+msgstr "Sorriso sereno"
+
+#: characterData.js:105
+msgid "Excited"
+msgstr "Animado"
+
+#: characterData.js:107
+msgid "Love"
+msgstr "Amor"
+
+#: characterData.js:108
+msgid "Heart eyes"
+msgstr "Olhos de coração"
+
+#: characterData.js:109
+msgid "Hug"
+msgstr "Abraço"
+
+#: characterData.js:110
+msgid "Kiss"
+msgstr "Beijo"
+
+#: characterData.js:111
+msgid "Affection"
+msgstr "Carinho"
+
+#: characterData.js:112
+msgid "In love"
+msgstr "Apaixonado"
+
+#: characterData.js:113
+msgid "Kiss and hug"
+msgstr "Beijo e abraço"
+
+#: characterData.js:115
+msgid "Sad"
+msgstr "Tristes"
+
+#: characterData.js:116
+msgid "Crying"
+msgstr "Chorando"
+
+#: characterData.js:117
+msgid "Sad face"
+msgstr "Rosto triste"
+
+#: characterData.js:118
+msgid "Tears"
+msgstr "Lágrimas"
+
+#: characterData.js:119
+msgid "Sobbing"
+msgstr "Soluçando"
+
+#: characterData.js:120
+msgid "Wiping tears"
+msgstr "Enxugando lágrimas"
+
+#: characterData.js:121
+msgid "Disappointed"
+msgstr "Decepcionado"
+
+#: characterData.js:123
+msgid "Surprised"
+msgstr "Surpresos"
+
+#: characterData.js:124
+msgid "Surprised face"
+msgstr "Rosto surpreso"
+
+#: characterData.js:125
+msgid "Shocked"
+msgstr "Chocado"
+
+#: characterData.js:126
+msgid "Open-mouthed"
+msgstr "Boquiaberto"
+
+#: characterData.js:127
+msgid "Wow"
+msgstr "Uau"
+
+#: characterData.js:128
+msgid "Nervous"
+msgstr "Nervoso"
+
+#: characterData.js:129
+msgid "Awkward"
+msgstr "Constrangido"
+
+#: characterData.js:131
+msgid "Gestures"
+msgstr "Gestos"
+
+#: characterData.js:132
+msgid "Shrug"
+msgstr "Dar de ombros"
+
+#: characterData.js:133
+msgid "Table flip"
+msgstr "Virar a mesa"
+
+#: characterData.js:134
+msgid "Put table back"
+msgstr "Arrumar a mesa"
+
+#: characterData.js:135
+msgid "Putting on sunglasses"
+msgstr "Colocando óculos escuros"
+
+#: characterData.js:136
+msgid "Cool sunglasses"
+msgstr "Óculos estilosos"
+
+#: characterData.js:137
+msgid "Pointing"
+msgstr "Apontando"
+
+#: characterData.js:138
+msgid "Salute"
+msgstr "Saudação"
+
+#: characterData.js:139
+msgid "Wave hello"
+msgstr "Acenando"
+
+#: characterData.js:141
+msgid "Animals"
+msgstr "Animais"
+
+#: characterData.js:142
+msgid "Cat"
+msgstr "Gato"
+
+#: characterData.js:143
+msgid "Bear"
+msgstr "Urso"
+
+#: characterData.js:144
+msgid "Dog"
+msgstr "Cachorro"
+
+#: characterData.js:145
+msgid "Sleeping cat"
+msgstr "Gatinho dormindo"
+
+#: characterData.js:146
+msgid "Rabbit"
+msgstr "Coelho"
+
+#: characterData.js:147
+msgid "Bird"
+msgstr "Pássaro"
+
+#: characterView.js:63
+msgid "No results found"
+msgstr "Nenhum resultado encontrado"
+
+#: clipboardView.js:18
+msgid "just now"
+msgstr "agora"
+
+#: clipboardView.js:21
+#, python-format
+msgid "%d min"
+msgid_plural "%d mins"
+msgstr[0] "%d min"
+msgstr[1] "%d min"
+
+#: clipboardView.js:25
+#, python-format
+msgid "%d hr"
+msgid_plural "%d hrs"
+msgstr[0] "%d h"
+msgstr[1] "%d h"
+
+#: clipboardView.js:28
+#, python-format
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d dia"
+msgstr[1] "%d dias"
+
+#: clipboardView.js:76
+msgid "Paste image"
+msgstr "Colar imagem"
+
+#: clipboardView.js:76
+msgid "Paste text"
+msgstr "Colar texto"
+
+#: clipboardView.js:86
+msgid "Item options"
+msgstr "Opções do item"
+
+#: clipboardView.js:96 clipboardView.js:150
+msgid "Unpin item"
+msgstr "Desafixar item"
+
+#: clipboardView.js:96 clipboardView.js:150
+msgid "Pin item"
+msgstr "Fixar item"
+
+#: clipboardView.js:157
+msgid "Delete from history"
+msgstr "Excluir do histórico"
+
+#: clipboardView.js:192 clipboardView.js:229 winvView.js:85
+msgid "Clipboard"
+msgstr "Área de transferência"
+
+#: clipboardView.js:197
+msgid "Clear all"
+msgstr "Limpar tudo"
+
+#: clipboardView.js:229 winvView.js:87
+msgid "Pinned"
+msgstr "Fixados"
+
+#: clipboardView.js:262
+msgid "No pinned items"
+msgstr "Nenhum item fixado"
+
+#: clipboardView.js:262
+msgid "Nothing copied yet"
+msgstr "Nada copiado ainda"
+
+#: clipboardView.js:264
+msgid "Use the pin button to save items here."
+msgstr "Use o alfinete para guardar seus itens aqui."
+
+#: clipboardView.js:264
+msgid "Copy something and it will appear here."
+msgstr "Copie algo e ele aparecerá aqui."
+
+#: clipboardView.js:281
+msgid "Clear history?"
+msgstr "Limpar histórico?"
+
+#: clipboardView.js:281
+msgid "All unpinned items will be removed."
+msgstr "Todos os itens não fixados serão removidos."
+
+#: clipboardView.js:282
+msgid "Clear"
+msgstr "Limpar"
+
+#: clipboardView.js:282
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: emojiView.js:23
+msgid "Smileys & People"
+msgstr "Rostos e pessoas"
+
+#: emojiView.js:24
+msgid "Animals & Nature"
+msgstr "Animais e natureza"
+
+#: emojiView.js:25
+msgid "Food & Drink"
+msgstr "Comidas e bebidas"
+
+#: emojiView.js:26
+msgid "Travel & Places"
+msgstr "Viagens e lugares"
+
+#: emojiView.js:27
+msgid "Activities"
+msgstr "Atividades"
+
+#: emojiView.js:28
+msgid "Objects"
+msgstr "Objetos"
+
+#: emojiView.js:29 winvView.js:87
+msgid "Symbols"
+msgstr "Símbolos"
+
+#: emojiView.js:30
+msgid "Flags"
+msgstr "Bandeiras"
+
+#: emojiView.js:99
+msgid "Recently used"
+msgstr "Usados recentemente"
+
+#: emojiView.js:109 emojiView.js:154 emojiView.js:191
+msgid "All emojis"
+msgstr "Todos os emojis"
+
+#: emojiView.js:190
+msgid "Results"
+msgstr "Resultados"
+
+#: emojiView.js:196
+msgid "No emojis found"
+msgstr "Nenhum emoji encontrado"
+
+#: extension.js:216
+msgid "This shortcut is already in use:"
+msgid_plural "These shortcuts are already in use:"
+msgstr[0] "Esta combinação já está em uso:"
+msgstr[1] "Estas combinações já estão em uso:"
+
+#: extension.js:223
+msgid "If you confirm, WinV will use these shortcuts while active. When disabled, your previous shortcuts will be restored."
+msgstr ""
+"Se confirmar, o WinV usará essas teclas enquanto estiver ativo. Ao desativá-lo, os atalhos anteriores serão "
+"restaurados."
+
+#: extension.js:250
+msgid "Use these shortcuts in WinV?"
+msgstr "Usar estes atalhos no WinV?"
+
+#: extension.js:252
+msgid "Use in WinV"
+msgstr "Usar no WinV"
+
+#: extension.js
+msgid "Keep current"
+msgstr "Manter atuais"
+
+#: extension.js
+#, python-format
+msgid "Conflicting shortcut switched to %s (editable in Preferences)."
+msgid_plural "Conflicting shortcuts switched to %s (editable in Preferences)."
+msgstr[0] "Atalho em conflito alterado para %s (editável nas Preferências)."
+msgstr[1] "Atalhos em conflito alterados para %s (editáveis nas Preferências)."
+
+#: extension.js prefs.js
+msgid "WinV"
+msgstr "WinV"
+
+#: extension.js
+msgid "Copied — press Ctrl+V."
+msgstr "Copiado — use Ctrl+V."
+
+#: keybindConflict.js
+msgid "Space"
+msgstr "Espaço"
+
+#: keybindConflict.js
+msgid "GNOME Notifications"
+msgstr "Notificações do GNOME"
+
+#: keybindConflict.js
+#, python-format
+msgid "GNOME: %s"
+msgstr "GNOME: %s"
+
+#: keybindConflict.js
+msgid "IBus Emoji Picker"
+msgstr "Seletor de emoji do IBus"
+
+#: keybindConflict.js
+msgid "IBus Unicode Input"
+msgstr "Código Unicode do IBus"
+
+#: keybindConflict.js
+msgid "Custom shortcut"
+msgstr "Atalho personalizado"
+
+#: prefs.js
+msgid "Shortcuts"
+msgstr "Atalhos"
+
+#: prefs.js
+msgid "Enable shortcuts"
+msgstr "Ativar atalhos"
+
+#: prefs.js
+#, python-format
+msgid "Enable or disable %s and %s globally"
+msgstr "Ativa ou desativa %s e %s globalmente"
+
+#: prefs.js
+msgid "Enable or disable WinV keyboard shortcuts globally"
+msgstr "Ativa ou desativa os atalhos de teclado do WinV globalmente"
+
+#: prefs.js:36
+msgid "Open clipboard history"
+msgstr "Abrir histórico da área de transferência"
+
+#: prefs.js:37 prefs.js:45
+msgid "Click and press the desired shortcut"
+msgstr "Clique e pressione o atalho desejado"
+
+#: prefs.js:44
+msgid "Open emoji picker"
+msgstr "Abrir seletor de emojis"
+
+#: prefs.js:75
+msgid "Disabled"
+msgstr "Desativado"
+
+#: prefs.js:83 prefs.js:119
+msgid "Press shortcut…"
+msgstr "Pressione o atalho…"
+
+#: prefs.js:127
+msgid "Behavior"
+msgstr "Comportamento"
+
+#: prefs.js:130
+msgid "History size"
+msgstr "Tamanho do histórico"
+
+#: prefs.js:131
+msgid "Maximum number of items kept"
+msgstr "Número máximo de itens guardados"
+
+#: prefs.js:146
+msgid "Save images"
+msgstr "Guardar imagens"
+
+#: prefs.js:146
+msgid "Include screenshots and copied images"
+msgstr "Inclui capturas de tela e imagens copiadas"
+
+#: prefs.js:147
+msgid "Paste automatically"
+msgstr "Colar automaticamente"
+
+#: prefs.js:147
+msgid "Simulate Ctrl+V in the focused app when selecting an item"
+msgstr "Simula Ctrl+V no app focado ao selecionar um item"
+
+#: prefs.js:148
+msgid "Move reused item to top"
+msgstr "Mover item reutilizado para o topo"
+
+#: prefs.js:149
+msgid "Confirm before clearing all"
+msgstr "Confirmar ao limpar tudo"
+
+#: prefs.js:150 schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Trim whitespace from copied text"
+msgstr "Remover espaços do texto copiado"
+
+#: prefs.js:151
+msgid "Open popup at cursor"
+msgstr "Abrir popup no cursor"
+
+#: prefs.js:151
+msgid "Turn off to open centered on screen"
+msgstr "Desligue para abrir centralizado"
+
+#: winvView.js:65
+msgid "WinV Clipboard"
+msgstr "WinV Clipboard"
+
+#: winvView.js:78
+msgid "Preferences"
+msgstr "Preferências"
+
+#: winvView.js:80
+msgid "Close"
+msgstr "Fechar"
+
+#: winvView.js:86
+msgid "Emojis"
+msgstr "Emojis"
+
+#: winvView.js:86
+msgid "Kaomojis"
+msgstr "Kaomojis"
+
+#: winvView.js:99 winvView.js:222
+msgid "Search emojis…"
+msgstr "Pesquisar emojis…"
+
+#: winvView.js:221
+msgid "Search kaomojis…"
+msgstr "Pesquisar kaomojis…"
+
+#: winvView.js:222
+msgid "Search symbols…"
+msgstr "Pesquisar símbolos…"
+
+#: metadata.json:4
+msgid ""
+"Text and image clipboard history on GNOME with Super+V. Super+. opens emojis. Five tabs: Clipboard, Emojis, Kaomojis,"
+" Symbols, and Pinned, with search, cards, and automatic pasting into the focused app."
+msgstr ""
+"Histórico de texto e imagens no GNOME com Super+V. Super+. abre os emojis. Cinco abas: Área de transferência, Emojis,"
+" Kaomojis, Símbolos e Fixados, com busca, cartões e colagem automática no aplicativo."
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Enable keyboard shortcuts"
+msgstr "Ativar atalhos de teclado"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Open the clipboard history popup"
+msgstr "Abrir o popup do histórico da área de transferência"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Open the emoji picker (matches the Windows 11 Win+. shortcut)"
+msgstr "Abrir o seletor de emojis (corresponde ao atalho Win+. do Windows 11)"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Shortcut conflicts the user approved for WinV"
+msgstr "Conflitos de atalho aprovados pelo usuário para o WinV"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Maximum number of items kept in history"
+msgstr "Número máximo de itens mantidos no histórico"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Store copied images in the history"
+msgstr "Armazenar imagens copiadas no histórico"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Automatically paste the selected item (Ctrl+V) into the focused app"
+msgstr "Colar automaticamente o item selecionado (Ctrl+V) no aplicativo focado"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Move a reused item to the top of the history"
+msgstr "Mover um item reutilizado para o topo do histórico"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Ask for confirmation before clearing the history"
+msgstr "Pedir confirmação antes de limpar o histórico"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Open the popup at the mouse cursor (Windows-style)"
+msgstr "Abrir o popup no cursor do mouse (estilo Windows)"
+

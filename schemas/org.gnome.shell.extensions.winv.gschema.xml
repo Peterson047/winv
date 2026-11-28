@@ -19,6 +19,11 @@
       <summary>Open the emoji picker (matches the Windows 11 Win+. shortcut)</summary>
     </key>
 
+    <key name="shortcut-conflict-approvals" type="as">
+      <default>[]</default>
+      <summary>Shortcut conflicts the user approved for WinV</summary>
+    </key>
+
     <!-- Behaviour -->
     <key name="history-size" type="i">
       <default>50</default>
