@@ -17,7 +17,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
 
-import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
+import { gettext as _ } from './i18n.js';
 
 import { ClipboardView } from './clipboardView.js';
 import { EmojiView } from './emojiView.js';

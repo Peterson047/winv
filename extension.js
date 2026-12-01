@@ -8,9 +8,10 @@ import Shell from 'gi://Shell';
 import GLib from 'gi://GLib';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { Extension, gettext as _, ngettext } from 'resource:///org/gnome/shell/extensions/extension.js';
+import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import { Prefs, normalizeSearch } from './constants.js';
+import { gettext as _, ngettext, setupTranslations, resetTranslations } from './i18n.js';
 import { Registry, ClipboardEntry } from './registry.js';
 import { ClipboardManager } from './clipboardManager.js';
 import { Keyboard } from './keyboard.js';
@@ -48,6 +49,9 @@ export default class WinVExtension extends Extension {
         });
         this._loadCancellable = new Gio.Cancellable();
         this._settings = this.getSettings();
+        this._applyLanguage();
+        this._languageChangedId = this._settings.connect(
+            `changed::${Prefs.LANGUAGE}`, () => this._onLanguageChanged());
         this._registry = new Registry({ settings: this._settings, uuid: this.uuid });
         this._manager = new ClipboardManager({ settings: this._settings, registry: this._registry });
         this._keyboard = new Keyboard();
@@ -151,6 +155,10 @@ export default class WinVExtension extends Extension {
             this._settings.disconnect(this._emojiKeyChangedId);
             this._emojiKeyChangedId = null;
         }
+        if (this._languageChangedId) {
+            this._settings.disconnect(this._languageChangedId);
+            this._languageChangedId = null;
+        }
         this._unbindAll();
         this._boundKeys?.clear();
         this._declinedConflicts?.clear();
@@ -169,6 +177,28 @@ export default class WinVExtension extends Extension {
         this._pasteTargetWindow = null;
         this._emojiData = [];
         this._recentEmojis = [];
+        resetTranslations();
+    }
+
+    // ---- language ---------------------------------------------------------
+
+    // "auto" follows the desktop language through the Shell's gettext; any
+    // other supported value loads WinV's own catalog (see i18n.js).
+    _applyLanguage() {
+        setupTranslations({
+            extensionPath: this.path,
+            language: this._settings.get_string(Prefs.LANGUAGE),
+            gettext: this.gettext.bind(this),
+            ngettext: this.ngettext.bind(this),
+        });
+    }
+
+    _onLanguageChanged() {
+        if (!this._lifecycle || !this._settings) return;
+        this._applyLanguage();
+        // Drop the built popup so the next open renders in the new language.
+        // Dialogs and notifications pick up the language the next time they appear.
+        this._indicator?.resetContent();
     }
 
     // ---- keybindings ------------------------------------------------------

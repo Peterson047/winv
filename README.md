@@ -11,7 +11,7 @@ popup, drag-to-move window, pinned items, image support, and automatic paste.
 | **Clipboard history** (`Super`+`V`) | Text + image cards, pin, contextual actions, clear all |
 | **Emoji picker** (`Super`+`.`) | 1,500+ emojis with multilingual keyword search, categories, recents |
 | **Kaomojis, symbols & pinned** | Searchable text emoticons, currencies/math/punctuation/arrows, dedicated Pinned tab |
-| **Multi-language UI & search** | Full English (`en`), Brazilian Portuguese (`pt_BR`), and Spanish (`es`) support |
+| **Multi-language UI & search** | Full English (`en`), Brazilian Portuguese (`pt_BR`), Spanish (`es`), and Simplified Chinese (`zh_CN`) support, plus a language selector in Preferences |
 | **Safe shortcut resolution** | Asks before overriding system/IBus/custom shortcuts; automatic fallback to `Super+Shift+V` / `Super+Shift+.` on decline |
 | **Cursor-anchored popup** | Opens at the pointer, clamped to the monitor (or centered) |
 | **Draggable window** | Grab the `WinV Clipboard` title bar to reposition |
@@ -27,7 +27,7 @@ to copy it back (and optionally auto-paste it with a synthesized
 "Clear all", or delete individual entries.
 
 Press `Super+.` and the same window switches to the **Emojis** tab:
-search by keyword in English, Portuguese, or Spanish (e.g. "heart", "coração", "corazón"),
+search by keyword in English, Portuguese, Spanish, or Simplified Chinese (e.g. "heart", "coração", "corazón", "红心"),
 browse by category, or switch to **Kaomojis**, **Symbols**, and **Pinned** tabs — all inside
 one floating five-tab window.
 
@@ -53,7 +53,7 @@ dismisses when you click outside it or press `Esc`.
 ### Emojis, Kaomojis & Symbols
 
 *   **1,500+ emojis** sourced from Unicode CLDR annotations, plus curated **Kaomojis** and **Symbols**.
-*   **Multilingual search** across **Emojis**, **Kaomojis**, and **Symbols** in English, Portuguese, and Spanish (accent-insensitive).
+*   **Multilingual search** across **Emojis**, **Kaomojis**, and **Symbols** in English, Portuguese, Spanish, and Simplified Chinese (accent-insensitive).
 *   **Category bar & recent row** — jump between Smileys, Animals, Food, Activities, Symbols, Flags, and recently used emojis.
 *   **Automatic insertion** into the focused app (with graceful fallback to copy-only notification).
 
@@ -68,7 +68,7 @@ dismisses when you click outside it or press `Esc`.
 
 ### Install from GitHub
 
-After the 1.0 release is published, install or update without extensions.gnome.org:
+Install or update from the latest stable GitHub release:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Peterson047/winv/main/install.sh | bash
@@ -86,8 +86,8 @@ from a running GNOME Shell.
 ### Build and install locally
 
 ```bash
-bash tests/check.sh
 bash scripts/build.sh
+bash tests/check.sh
 bash install.sh --local dist/winv@peterson047.github.io.shell-extension.zip
 ```
 
@@ -111,15 +111,15 @@ WINV_TEST_SESSION_MODE=ubuntu bash tests/runtime.sh
 
 These exercise static/schema/PO/MO integrity, `--local` installer checksum & security checks,
 real GNOME shortcuts, conflict approval/decline fallback, a GTK4 clipboard/paste target,
-images, pinning, deletion, all 5 tabs, `en`/`pt_BR`/`es` localization & search, full-grid
+images, pinning, deletion, all 5 tabs, `en`/`pt_BR`/`es`/`zh_CN` localization & search, full-grid
 scrolling, persistence, rapid enable/disable lifecycle, native pointer drag, and the real
 Preferences window. Logs and screenshots are saved in the printed `/tmp/winv-runtime.*`
 directory.
 
-### Publish 1.0
+### Publish 1.1
 
 After validating the installed candidate in the real desktop session, publish tag
-`v1.0.0` with both files from `dist/`: the extension ZIP and `SHA256SUMS`. The curl
+`v1.1.0` with both files from `dist/`: the extension ZIP and `SHA256SUMS`. The curl
 installer uses GitHub's latest stable release and requires both assets.
 
 ### Verify it's running
@@ -146,6 +146,7 @@ from `gnome-extensions prefs winv@peterson047.github.io`, or via the Extensions 
 | Confirm before clearing all | On | Ask before clearing history |
 | Trim whitespace from copied text | On | Strip leading/trailing whitespace from text |
 | Open popup at cursor | On | Turn off to open centered on screen |
+| Interface language | System default | Follow the desktop language (falling back to English), or choose English, Português (Brasil), Español, or 简体中文 |
 
 ## Compatibility
 
@@ -172,6 +173,7 @@ winv@peterson047.github.io/
 ├── prefs.js                   # Preferences UI (GTK4 / libadwaita)
 ├── stylesheet.css             # Mac-reference surfaces, cards, tabs and menus
 ├── constants.js               # Shared keys, mimetypes, normalization, sizing constants
+├── i18n.js                    # Translation helper + optional per-extension .mo loader
 ├── icons.js / icons/          # Validated bundled symbolic SVG icons
 │
 ├── clipboardManager.js        # Meta.Selection 'owner-changed' listener + history logic
@@ -186,8 +188,8 @@ winv@peterson047.github.io/
 ├── keybindConflict.js         # Shell/WM/Mutter/media-keys/custom/IBus conflict resolver
 ├── confirmDialog.js           # Scrollable ModalDialog wrapper for confirmations & conflicts
 ├── emoji.json                 # Bundled emoji + multilingual keyword data
-├── po/                        # Source translation template & catalogs (winv.pot, pt_BR.po, es.po)
-├── locale/                    # Compiled gettext catalogs (pt_BR, es)
+├── po/                        # Source translation template & catalogs (winv.pot, pt_BR.po, es.po, zh_CN.po)
+├── locale/                    # Compiled gettext catalogs (pt_BR, es, zh_CN)
 │
 └── schemas/
     └── org.gnome.shell.extensions.winv.gschema.xml

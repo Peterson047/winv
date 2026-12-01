@@ -60,5 +60,18 @@
       <summary>Open the popup at the mouse cursor (Windows-style)</summary>
     </key>
 
+    <!-- Interface -->
+    <key name="language" type="s">
+      <choices>
+        <choice value="auto"/>
+        <choice value="en"/>
+        <choice value="pt_BR"/>
+        <choice value="es"/>
+        <choice value="zh_CN"/>
+      </choices>
+      <default>'auto'</default>
+      <summary>Interface language ("auto" follows the desktop language)</summary>
+    </key>
+
   </schema>
 </schemalist>

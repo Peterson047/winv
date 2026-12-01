@@ -10,7 +10,7 @@
 
 import Gio from 'gi://Gio';
 
-import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
+import { gettext as _ } from './i18n.js';
 
 import {
     SHELL_KEYBINDINGS_SCHEMA, MESSAGE_TRAY_KEY,

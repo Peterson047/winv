@@ -6,7 +6,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import GObject from 'gi://GObject';
 
-import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
+import { gettext as _ } from './i18n.js';
 
 import { EMOJI_GRID_COLUMNS, normalizeSearch } from './constants.js';
 import { winvIcon } from './icons.js';

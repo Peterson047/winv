@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 output_dir="$PWD/dist"
 zip_name="winv@peterson047.github.io.shell-extension.zip"
 zip_path="$output_dir/$zip_name"
-langs=(pt_BR es)
+langs=(pt_BR es zh_CN)
 
 # 1. Pre-flight checks
 for tool in python3 glib-compile-schemas gnome-extensions sha256sum; do
@@ -31,7 +31,7 @@ if ! command -v msgfmt >/dev/null 2>&1 && ! command -v pybabel >/dev/null 2>&1; 
     fi
 fi
 
-for required_po in po/winv.pot po/pt_BR.po po/es.po; do
+for required_po in po/winv.pot po/pt_BR.po po/es.po po/zh_CN.po; do
     if [[ ! -s "$required_po" ]]; then
         printf 'Error: missing or empty catalog: %s\n' "$required_po" >&2
         exit 1
@@ -43,6 +43,8 @@ python3 - <<'PY'
 import ast, pathlib, re
 
 PH_RE = re.compile(r'%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?[dsf]')
+# Expected plural form count per catalog (must match i18n.js LANGUAGES).
+NPLURALS = {'pt_BR': 2, 'es': 2, 'zh_CN': 1}
 
 def check_no_bom(path):
     raw = path.read_bytes()
@@ -69,7 +71,7 @@ if HAS_BABEL:
         if msg.fuzzy:
             raise ValueError(f'po/winv.pot: fuzzy entry {msg.id!r}')
 
-    for lang in ('pt_BR', 'es'):
+    for lang, nplurals in NPLURALS.items():
         po_path = pathlib.Path(f'po/{lang}.po')
         check_no_bom(po_path)
         with po_path.open('rb') as f:
@@ -79,8 +81,8 @@ if HAS_BABEL:
             raise ValueError(f'{po_path}: header must not be fuzzy')
         if (cat.charset or '').lower() != 'utf-8':
             raise ValueError(f'{po_path}: expected UTF-8 charset, got {cat.charset!r}')
-        if cat.num_plurals != 2:
-            raise ValueError(f'{po_path}: expected nplurals=2, got {cat.num_plurals}')
+        if cat.num_plurals != nplurals:
+            raise ValueError(f'{po_path}: expected nplurals={nplurals}, got {cat.num_plurals}')
         if cat.obsolete:
             raise ValueError(f'{po_path}: contains {len(cat.obsolete)} obsolete entries')
 
@@ -193,7 +195,7 @@ else:
     if not pot_ids:
         raise ValueError('po/winv.pot has zero entries')
 
-    for lang in ('pt_BR', 'es'):
+    for lang, nplurals in NPLURALS.items():
         po_path = pathlib.Path(f'po/{lang}.po')
         entries, obsolete = parse_po_stdlib(po_path)
         if obsolete:
@@ -204,8 +206,8 @@ else:
         hdr_text = header['msgstr'] or ''
         if 'charset=utf-8' not in hdr_text.lower():
             raise ValueError(f'{po_path}: expected UTF-8 charset in header')
-        if 'nplurals=2' not in hdr_text:
-            raise ValueError(f'{po_path}: expected nplurals=2 in header')
+        if f'nplurals={nplurals};' not in hdr_text:
+            raise ValueError(f'{po_path}: expected nplurals={nplurals} in header')
 
         po_ids = set()
         for e in entries:
@@ -217,10 +219,10 @@ else:
                 raise ValueError(f'{po_path}: fuzzy entry {key!r}')
             if e['msgid_plural'] is not None:
                 plurals = e['msgstr_plural']
-                if len(plurals) != 2 or not plurals.get(0) or not plurals.get(1):
+                if len(plurals) != nplurals or not all(plurals.get(i) for i in range(nplurals)):
                     raise ValueError(f'{po_path}: incomplete plural translation for {key!r}')
                 src_ph = sorted(PH_RE.findall(e['msgid']))
-                for idx in (0, 1):
+                for idx in range(nplurals):
                     if sorted(PH_RE.findall(plurals[idx])) != src_ph:
                         raise ValueError(f'{po_path}: placeholder mismatch in msgstr[{idx}] for {key!r}')
             else:
@@ -236,7 +238,7 @@ else:
         if stale:
             raise ValueError(f'{po_path}: has {len(stale)} stale entries not in POT (e.g. {sorted(stale)[:3]})')
 
-print(f'PO/POT validation passed ({len(pot_ids)} entries in winv.pot, pt_BR.po, es.po).')
+print(f'PO/POT validation passed ({len(pot_ids)} entries in winv.pot, ' + ', '.join(f'{l}.po' for l in NPLURALS) + ').')
 PY
 
 # 3. Compile .po -> .mo
@@ -274,7 +276,7 @@ stage_dir="$(mktemp -d "${TMPDIR:-/tmp}/winv-build.XXXXXX")"
 base_files=(metadata.json extension.js prefs.js stylesheet.css)
 extra_sources=(
     characterData.js characterView.js clipboardManager.js clipboardView.js
-    confirmDialog.js constants.js emoji.json emojiView.js keyboard.js
+    confirmDialog.js constants.js emoji.json emojiView.js i18n.js keyboard.js
     keybindConflict.js panelIndicator.js registry.js winvView.js icons.js
     icons icon.svg LICENSE locale
 )
@@ -328,6 +330,8 @@ required = {
     'schemas/gschemas.compiled',
     'locale/pt_BR/LC_MESSAGES/winv.mo',
     'locale/es/LC_MESSAGES/winv.mo',
+    'locale/zh_CN/LC_MESSAGES/winv.mo',
+    'i18n.js',
 }
 forbidden_prefixes = ('po/', 'tests/', 'docs/', '.git/', '.agents/', 'scripts/', 'dist/', 'public/')
 
@@ -366,4 +370,4 @@ PY
     sha256sum -c SHA256SUMS
 )
 
-printf 'Build 1.0.0: %s\n' "$zip_path"
+printf 'Build 1.1.0: %s\n' "$zip_path"

@@ -157,6 +157,17 @@ export const WinVIndicator = GObject.registerClass({
 
     get isOpen() { return this.menu.isOpen; }
 
+    // Tear down the built contents so the next open rebuilds them (used when
+    // the interface language changes). The menu itself stays registered.
+    resetContent() {
+        if (!this._content) return;
+        this.close();
+        const content = this._content;
+        this._content = null;
+        content.destroy();
+        this.menu.box.destroy_all_children();
+    }
+
     // ---- public API (extension.js must not reach into _content) ----------------
 
     // Forward emoji data to the content once it has been built. Safe to call

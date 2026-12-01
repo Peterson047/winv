@@ -35,6 +35,8 @@ printf '%s\n' "$out" | grep -Fq 'SHA-256 checksum verified.'
 target="$XDG_DATA_HOME/gnome-shell/extensions/$uuid"
 test -f "$target/schemas/gschemas.compiled"
 test -s "$target/locale/pt_BR/LC_MESSAGES/winv.mo"
+test -s "$target/locale/zh_CN/LC_MESSAGES/winv.mo"
+test -s "$target/i18n.js"
 test -s "$target/locale/es/LC_MESSAGES/winv.mo"
 test "$(cat "$XDG_CACHE_HOME/$uuid/registry.txt")" = 'keep history'
 test "$(cat "$XDG_CACHE_HOME/$uuid/$blob_name")" = 'keep image bytes'
@@ -228,5 +230,7 @@ test "$before" = "$(sha256sum "$target/extension.js")"
 cp dist/SHA256SUMS "$WINV_INSTALL_FIXTURE/SHA256SUMS"
 PATH="$winv_install_test/bin:$PATH" bash install.sh
 test -s "$target/locale/pt_BR/LC_MESSAGES/winv.mo"
+test -s "$target/locale/zh_CN/LC_MESSAGES/winv.mo"
+test -s "$target/i18n.js"
 test -s "$target/locale/es/LC_MESSAGES/winv.mo"
 printf 'PASS: sibling/explicit/standalone --local, tampered/malformed sums, 12 adversarial ZIPs, broken-symlink recovery, CLI flags/English, preserved history/settings, and release SHA-256\n'

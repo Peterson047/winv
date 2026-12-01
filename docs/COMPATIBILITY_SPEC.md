@@ -1,6 +1,6 @@
 # WinV — GNOME 46–50 Compatibility Specification
 
-**Status:** Implemented (`v1.0.0`) · **Target:** GNOME Shell 46–50 (single ESM codebase)
+**Status:** Implemented (`v1.1.0`) · **Target:** GNOME Shell 46–50 (single ESM codebase)
 
 ---
 

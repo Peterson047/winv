@@ -15,6 +15,6 @@
     "url": "https://github.com/Peterson047/winv",
     "settings-schema": "org.gnome.shell.extensions.winv",
     "gettext-domain": "winv",
-    "version": 2,
-    "version-name": "1.0.0"
+    "version": 3,
+    "version-name": "1.1.0"
 }

@@ -17,6 +17,8 @@ export const Prefs = {
     CONFIRM_CLEAR:         'confirm-clear',
     STRIP_TEXT:            'strip-text',
     OPEN_AT_CURSOR:        'open-at-cursor',
+    // interface
+    LANGUAGE:              'language',
 };
 
 // Clipboard mimetypes probed in order; first non-empty wins.

@@ -6,14 +6,23 @@ import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
 import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 
-import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import { Prefs } from './constants.js';
+import { gettext as _, LANGUAGES, LANGUAGE_AUTO, setupTranslations } from './i18n.js';
 
 export default class WinVPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         window._settings = settings;
+        const applyLanguage = () => setupTranslations({
+            extensionPath: this.path,
+            language: settings.get_string(Prefs.LANGUAGE),
+            gettext: this.gettext.bind(this),
+            ngettext: this.ngettext.bind(this),
+        });
+        applyLanguage();
 
         const signalIds = [];
         let activeCancel = null;
@@ -31,20 +40,49 @@ export default class WinVPrefs extends ExtensionPreferences {
                 activeCancel = null;
         };
 
-        const page = new Adw.PreferencesPage({ title: _('WinV'), icon_name: 'edit-paste-symbolic' });
+        let page = null;
+        const buildPage = () => {
+            page = new Adw.PreferencesPage({ title: _('WinV'), icon_name: 'edit-paste-symbolic' });
+            this._buildShortcuts(page, settings, signalIds, setActiveCapture, clearActiveCapture, cancelActiveCapture);
+            this._buildBehaviour(page, settings);
+            this._buildLanguage(page, settings);
+            window.add(page);
+        };
+        const disconnectPageSignals = () => {
+            for (const id of signalIds)
+                settings.disconnect(id);
+            signalIds.length = 0;
+        };
+        buildPage();
 
-        this._buildShortcuts(page, settings, signalIds, setActiveCapture, clearActiveCapture, cancelActiveCapture);
-        this._buildBehaviour(page, settings);
-
-        window.add(page);
+        // Rebuild the page in the newly selected language. Deferred to idle so
+        // the combo row that triggered the change is not destroyed mid-signal.
         let cleanedUp = false;
+        let rebuildId = 0;
+        const languageChangedId = settings.connect(`changed::${Prefs.LANGUAGE}`, () => {
+            if (rebuildId) return;
+            rebuildId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                rebuildId = 0;
+                if (cleanedUp) return GLib.SOURCE_REMOVE;
+                cancelActiveCapture(false);
+                disconnectPageSignals();
+                applyLanguage();
+                const oldPage = page;
+                buildPage();
+                window.set_visible_page(page);
+                window.remove(oldPage);
+                return GLib.SOURCE_REMOVE;
+            });
+        });
+
         const cleanup = (restoreLabel = true) => {
             if (cleanedUp) return;
             cleanedUp = true;
             cancelActiveCapture(restoreLabel);
-            for (const id of signalIds)
-                settings.disconnect(id);
-            signalIds.length = 0;
+            if (rebuildId) GLib.source_remove(rebuildId);
+            rebuildId = 0;
+            settings.disconnect(languageChangedId);
+            disconnectPageSignals();
             window._settings = null;
         };
         window.connect('close-request', () => {
@@ -234,6 +272,28 @@ export default class WinVPrefs extends ExtensionPreferences {
 
         settings.bind(Prefs.HISTORY_SIZE, historySize, 'value', Gio.SettingsBindFlags.DEFAULT);
 
+        page.add(group);
+    }
+
+    _buildLanguage(page, settings) {
+        const group = new Adw.PreferencesGroup({ title: _('Language') });
+        const ids = [LANGUAGE_AUTO, ...LANGUAGES.map(lang => lang.id)];
+        // Language names stay in their own language so users can always find theirs.
+        const labels = [_('System default'), ...LANGUAGES.map(lang => lang.name)];
+        const row = new Adw.ComboRow({
+            title: _('Interface language'),
+            subtitle: _('System default follows the desktop language and falls back to English'),
+            model: Gtk.StringList.new(labels),
+        });
+        const current = ids.indexOf(settings.get_string(Prefs.LANGUAGE));
+        row.set_selected(current >= 0 ? current : 0);
+        row.set_sensitive(settings.is_writable(Prefs.LANGUAGE));
+        row.connect('notify::selected', () => {
+            const id = ids[row.get_selected()];
+            if (id && id !== settings.get_string(Prefs.LANGUAGE))
+                settings.set_string(Prefs.LANGUAGE, id);
+        });
+        group.add(row);
         page.add(group);
     }
 }

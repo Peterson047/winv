@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: winv 1.0.0\n"
+"Project-Id-Version: winv 1.1.0\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-26 13:15-0300\n"
+"POT-Creation-Date: 2026-11-30 21:49-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -520,7 +520,7 @@ msgstr ""
 msgid "Bird"
 msgstr ""
 
-#: characterView.js:63
+#: characterView.js:79
 msgid "No results found"
 msgstr ""
 
@@ -549,298 +549,314 @@ msgid_plural "%d days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: clipboardView.js:76
+#: clipboardView.js:84
 msgid "Paste image"
 msgstr ""
 
-#: clipboardView.js:76
+#: clipboardView.js:84
 msgid "Paste text"
 msgstr ""
 
-#: clipboardView.js:86
+#: clipboardView.js:94
 msgid "Item options"
 msgstr ""
 
-#: clipboardView.js:96 clipboardView.js:150
+#: clipboardView.js:104 clipboardView.js:140 clipboardView.js:143 clipboardView.js:216
 msgid "Unpin item"
 msgstr ""
 
-#: clipboardView.js:96 clipboardView.js:150
+#: clipboardView.js:104 clipboardView.js:140 clipboardView.js:143 clipboardView.js:216
 msgid "Pin item"
 msgstr ""
 
-#: clipboardView.js:157
+#: clipboardView.js:223
 msgid "Delete from history"
 msgstr ""
 
-#: clipboardView.js:192 clipboardView.js:229 winvView.js:85
+#: clipboardView.js:269 clipboardView.js:309 winvView.js:101
 msgid "Clipboard"
 msgstr ""
 
-#: clipboardView.js:197
+#: clipboardView.js:274
 msgid "Clear all"
 msgstr ""
 
-#: clipboardView.js:229 winvView.js:87
+#: clipboardView.js:309 winvView.js:103
 msgid "Pinned"
 msgstr ""
 
-#: clipboardView.js:262
+#: clipboardView.js:377
 msgid "No pinned items"
 msgstr ""
 
-#: clipboardView.js:262
+#: clipboardView.js:377
 msgid "Nothing copied yet"
 msgstr ""
 
-#: clipboardView.js:264
+#: clipboardView.js:379
 msgid "Use the pin button to save items here."
 msgstr ""
 
-#: clipboardView.js:264
+#: clipboardView.js:379
 msgid "Copy something and it will appear here."
 msgstr ""
 
-#: clipboardView.js:281
+#: clipboardView.js:398
 msgid "Clear history?"
 msgstr ""
 
-#: clipboardView.js:281
+#: clipboardView.js:398
 msgid "All unpinned items will be removed."
 msgstr ""
 
-#: clipboardView.js:282
+#: clipboardView.js:399
 msgid "Clear"
 msgstr ""
 
-#: clipboardView.js:282
+#: clipboardView.js:399
 msgid "Cancel"
 msgstr ""
 
-#: emojiView.js:23
+#: emojiView.js:22
 msgid "Smileys & People"
 msgstr ""
 
-#: emojiView.js:24
+#: emojiView.js:23
 msgid "Animals & Nature"
 msgstr ""
 
-#: emojiView.js:25
+#: emojiView.js:24
 msgid "Food & Drink"
 msgstr ""
 
-#: emojiView.js:26
+#: emojiView.js:25
 msgid "Travel & Places"
 msgstr ""
 
-#: emojiView.js:27
+#: emojiView.js:26
 msgid "Activities"
 msgstr ""
 
-#: emojiView.js:28
+#: emojiView.js:27
 msgid "Objects"
 msgstr ""
 
-#: emojiView.js:29 winvView.js:87
+#: emojiView.js:28 winvView.js:103
 msgid "Symbols"
 msgstr ""
 
-#: emojiView.js:30
+#: emojiView.js:29
 msgid "Flags"
 msgstr ""
 
-#: emojiView.js:99
+#: emojiView.js:104
 msgid "Recently used"
 msgstr ""
 
-#: emojiView.js:109 emojiView.js:154 emojiView.js:191
+#: emojiView.js:114 emojiView.js:159 emojiView.js:201
 msgid "All emojis"
 msgstr ""
 
-#: emojiView.js:190
+#: emojiView.js:200
 msgid "Results"
 msgstr ""
 
-#: emojiView.js:196
+#: emojiView.js:206
 msgid "No emojis found"
 msgstr ""
 
-#: extension.js:216
-msgid "This shortcut is already in use:"
-msgid_plural "These shortcuts are already in use:"
-msgstr[0] ""
-msgstr[1] ""
-
-#: extension.js:223
-msgid "If you confirm, WinV will use these shortcuts while active. When disabled, your previous shortcuts will be restored."
+#: extension.js:320 extension.js:580 extension.js:591 prefs.js:45
+msgid "WinV"
 msgstr ""
 
-#: extension.js:250
-msgid "Use these shortcuts in WinV?"
-msgstr ""
-
-#: extension.js:252
-msgid "Use in WinV"
-msgstr ""
-
-#: extension.js
-msgid "Keep current"
-msgstr ""
-
-#: extension.js
+#: extension.js:321
 #, python-format
 msgid "Conflicting shortcut switched to %s (editable in Preferences)."
 msgid_plural "Conflicting shortcuts switched to %s (editable in Preferences)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: extension.js prefs.js
-msgid "WinV"
+#: extension.js:334
+msgid "This shortcut is already in use:"
+msgid_plural "These shortcuts are already in use:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: extension.js:341
+msgid "If you confirm, WinV will use these shortcuts while active. When disabled, your previous shortcuts will be restored."
 msgstr ""
 
-#: extension.js
+#: extension.js:373
+msgid "Use these shortcuts in WinV?"
+msgstr ""
+
+#: extension.js:375
+msgid "Use in WinV"
+msgstr ""
+
+#: extension.js:376
+msgid "Keep current"
+msgstr ""
+
+#: extension.js:580 extension.js:591
 msgid "Copied — press Ctrl+V."
 msgstr ""
 
-#: keybindConflict.js
+#: keybindConflict.js:65
 msgid "Space"
 msgstr ""
 
-#: keybindConflict.js
+#: keybindConflict.js:196
 msgid "GNOME Notifications"
 msgstr ""
 
-#: keybindConflict.js
+#: keybindConflict.js:197
 #, python-format
 msgid "GNOME: %s"
 msgstr ""
 
-#: keybindConflict.js
+#: keybindConflict.js:207
 msgid "IBus Emoji Picker"
 msgstr ""
 
-#: keybindConflict.js
+#: keybindConflict.js:208
 msgid "IBus Unicode Input"
 msgstr ""
 
-#: keybindConflict.js
+#: keybindConflict.js:227
 msgid "Custom shortcut"
 msgstr ""
 
-#: prefs.js
+#: prefs.js:96
 msgid "Shortcuts"
 msgstr ""
 
-#: prefs.js
+#: prefs.js:99
 msgid "Enable shortcuts"
 msgstr ""
 
-#: prefs.js
+#: prefs.js:112
 #, python-format
 msgid "Enable or disable %s and %s globally"
 msgstr ""
 
-#: prefs.js
+#: prefs.js:117
 msgid "Enable or disable WinV keyboard shortcuts globally"
 msgstr ""
 
-#: prefs.js:36
+#: prefs.js:126
 msgid "Open clipboard history"
 msgstr ""
 
-#: prefs.js:37 prefs.js:45
+#: prefs.js:127 prefs.js:139
 msgid "Click and press the desired shortcut"
 msgstr ""
 
-#: prefs.js:44
+#: prefs.js:138
 msgid "Open emoji picker"
 msgstr ""
 
-#: prefs.js:75
+#: prefs.js:173
 msgid "Disabled"
 msgstr ""
 
-#: prefs.js:83 prefs.js:119
+#: prefs.js:199 prefs.js:241
 msgid "Press shortcut…"
 msgstr ""
 
-#: prefs.js:127
+#: prefs.js:249
 msgid "Behavior"
 msgstr ""
 
-#: prefs.js:130
+#: prefs.js:252
 msgid "History size"
 msgstr ""
 
-#: prefs.js:131
+#: prefs.js:253
 msgid "Maximum number of items kept"
 msgstr ""
 
-#: prefs.js:146
+#: prefs.js:266
 msgid "Save images"
 msgstr ""
 
-#: prefs.js:146
+#: prefs.js:266
 msgid "Include screenshots and copied images"
 msgstr ""
 
-#: prefs.js:147
+#: prefs.js:267
 msgid "Paste automatically"
 msgstr ""
 
-#: prefs.js:147
+#: prefs.js:267
 msgid "Simulate Ctrl+V in the focused app when selecting an item"
 msgstr ""
 
-#: prefs.js:148
+#: prefs.js:268
 msgid "Move reused item to top"
 msgstr ""
 
-#: prefs.js:149
+#: prefs.js:269
 msgid "Confirm before clearing all"
 msgstr ""
 
-#: prefs.js:150 schemas/org.gnome.shell.extensions.winv.gschema.xml
+#: prefs.js:270 schemas/org.gnome.shell.extensions.winv.gschema.xml
 msgid "Trim whitespace from copied text"
 msgstr ""
 
-#: prefs.js:151
+#: prefs.js:271
 msgid "Open popup at cursor"
 msgstr ""
 
-#: prefs.js:151
+#: prefs.js:271
 msgid "Turn off to open centered on screen"
 msgstr ""
 
-#: winvView.js:65
+#: prefs.js:279
+msgid "Language"
+msgstr ""
+
+#: prefs.js:282
+msgid "System default"
+msgstr ""
+
+#: prefs.js:284
+msgid "Interface language"
+msgstr ""
+
+#: prefs.js:285
+msgid "System default follows the desktop language and falls back to English"
+msgstr ""
+
+#: winvView.js:81
 msgid "WinV Clipboard"
 msgstr ""
 
-#: winvView.js:78
+#: winvView.js:94
 msgid "Preferences"
 msgstr ""
 
-#: winvView.js:80
+#: winvView.js:96
 msgid "Close"
 msgstr ""
 
-#: winvView.js:86
+#: winvView.js:102
 msgid "Emojis"
 msgstr ""
 
-#: winvView.js:86
+#: winvView.js:102
 msgid "Kaomojis"
 msgstr ""
 
-#: winvView.js:99 winvView.js:222
+#: winvView.js:115 winvView.js:253
 msgid "Search emojis…"
 msgstr ""
 
-#: winvView.js:221
+#: winvView.js:252
 msgid "Search kaomojis…"
 msgstr ""
 
-#: winvView.js:222
+#: winvView.js:253
 msgid "Search symbols…"
 msgstr ""
 
@@ -888,5 +904,9 @@ msgstr ""
 
 #: schemas/org.gnome.shell.extensions.winv.gschema.xml
 msgid "Open the popup at the mouse cursor (Windows-style)"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Interface language (\"auto\" follows the desktop language)"
 msgstr ""
 

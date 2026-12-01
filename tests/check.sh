@@ -18,7 +18,8 @@ ast.parse(pathlib.Path('tests/clipboard-target.py').read_text(encoding='utf-8'))
 
 meta = json.loads(pathlib.Path('metadata.json').read_text(encoding='utf-8'))
 assert meta.get('uuid') == 'winv@peterson047.github.io', meta
-assert meta.get('version-name') == '1.0.0', meta
+assert meta.get('version') == 3, meta
+assert meta.get('version-name') == '1.1.0', meta
 assert meta.get('gettext-domain') == 'winv', meta
 assert meta.get('session-modes') == ['user'], meta
 for ver in ('46', '47', '48', '49', '50'):
@@ -33,13 +34,13 @@ for idx, entry in enumerate(emojis):
     assert isinstance(kws, list) and kws and all(isinstance(k, str) and k for k in kws), f'emoji[{idx}] bad keywords'
 
 all_kw = {k.lower() for e in emojis for k in e['keywords']}
-for expected_kw in ('heart', 'coração', 'corazón'):
+for expected_kw in ('heart', 'coração', 'corazón', '红心'):
     assert expected_kw in all_kw, f'Missing multilingual emoji keyword: {expected_kw}'
 
-for doc in ('README.md', 'docs/RELEASE_1.0.md', 'docs/PENDING_ISSUES.md', 'docs/COMPATIBILITY_SPEC.md'):
+for doc in ('README.md', 'docs/RELEASE_1.0.md', 'docs/RELEASE_1.1.md', 'docs/PENDING_ISSUES.md', 'docs/COMPATIBILITY_SPEC.md'):
     p = pathlib.Path(doc)
     assert p.is_file() and p.stat().st_size > 0, f'Missing or empty doc: {doc}'
-assert '1.0.0' in pathlib.Path('README.md').read_text(encoding='utf-8'), 'README missing 1.0.0'
+assert '1.1.0' in pathlib.Path('README.md').read_text(encoding='utf-8'), 'README missing 1.1.0'
 print('PASS: syntax, metadata.json, emoji.json, and docs')
 PY
 
@@ -63,7 +64,7 @@ for path in runtime_js:
         if re.search(rf'\b{dead}\b', text):
             raise AssertionError(f'{path}: dead symbol {dead} reintroduced')
     for lineno, line in enumerate(text.splitlines(), 1):
-        if re.match(r'^[^ \t/].*\b(_|ngettext)\(', line):
+        if re.match(r'^[^ \t/].*\b(_|ngettext)\(', line) and not re.match(r'^export function \w+\(', line):
             raise AssertionError(f'{path}:{lineno}: top-level gettext call outside function/class: {line}')
     if path.name == 'prefs.js':
         if re.search(r'gi://(St|Clutter|Meta|Shell)\b', text) or 'resource:///org/gnome/shell/' in text:
@@ -103,10 +104,11 @@ PY
 if command -v msgfmt >/dev/null 2>&1; then
     msgfmt --check -o /dev/null po/pt_BR.po
     msgfmt --check -o /dev/null po/es.po
+    msgfmt --check -o /dev/null po/zh_CN.po
 fi
 
-mkdir -p "$winv_check_tmp/locale/pt_BR/LC_MESSAGES" "$winv_check_tmp/locale/es/LC_MESSAGES"
-for lang in pt_BR es; do
+for lang in pt_BR es zh_CN; do
+    mkdir -p "$winv_check_tmp/locale/$lang/LC_MESSAGES"
     if command -v msgfmt >/dev/null 2>&1; then
         msgfmt --check -o "$winv_check_tmp/locale/$lang/LC_MESSAGES/winv.mo" "po/$lang.po"
     elif command -v pybabel >/dev/null 2>&1; then
@@ -123,6 +125,8 @@ import ast, gettext, json, pathlib, re, sys, xml.etree.ElementTree as ET
 
 tmp_locale = pathlib.Path(sys.argv[1])
 PH_RE = re.compile(r'%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?[dsf]')
+# Expected plural form count per catalog (must match i18n.js LANGUAGES).
+NPLURALS = {'pt_BR': 2, 'es': 2, 'zh_CN': 1}
 
 def check_no_bom(path):
     if path.read_bytes().startswith(b'\xef\xbb\xbf'):
@@ -146,18 +150,18 @@ schema_root = ET.fromstring(pathlib.Path('schemas/org.gnome.shell.extensions.win
 assert schema_root.attrib.get('gettext-domain') == 'winv'
 schema_el = schema_root.find('schema')
 summaries = [el.text for el in schema_el.findall('key/summary')]
-assert len(summaries) == 11, f'Expected 11 schema summaries, got {len(summaries)}'
+assert len(summaries) == 12, f'Expected 12 schema summaries, got {len(summaries)}'
 for s in summaries:
     assert s in flat_pot_ids, f'Schema summary missing from winv.pot: {s!r}'
 
-for lang in ('pt_BR', 'es'):
+for lang, nplurals in NPLURALS.items():
     po_path = pathlib.Path(f'po/{lang}.po')
     check_no_bom(po_path)
     with po_path.open('rb') as f:
         cat = read_po(f, locale=lang, abort_invalid=True)
     assert not cat.fuzzy, f'{po_path}: fuzzy header'
     assert (cat.charset or '').lower() == 'utf-8', f'{po_path}: charset {cat.charset!r}'
-    assert cat.num_plurals == 2, f'{po_path}: nplurals={cat.num_plurals}'
+    assert cat.num_plurals == nplurals, f'{po_path}: nplurals={cat.num_plurals}'
     assert not cat.obsolete, f'{po_path}: obsolete entries {len(cat.obsolete)}'
     po_ids = set()
     for m in cat:
@@ -167,7 +171,7 @@ for lang in ('pt_BR', 'es'):
         po_ids.add(m.id)
         assert not m.fuzzy, f'{po_path}: fuzzy {m.id!r}'
         if m.pluralizable:
-            assert isinstance(m.string, tuple) and len(m.string) == 2 and all(m.string), f'{po_path}: incomplete plural {m.id!r}'
+            assert isinstance(m.string, tuple) and len(m.string) == nplurals and all(m.string), f'{po_path}: incomplete plural {m.id!r}'
             src_ph = sorted(PH_RE.findall(m.id[0]))
             for tr in m.string:
                 assert sorted(PH_RE.findall(tr)) == src_ph, f'{po_path}: plural placeholder mismatch {m.id!r}'
@@ -202,6 +206,18 @@ for base_dir in (tmp_locale, pathlib.Path('locale')):
             'sw1': 'Atajo en conflicto cambiado a %s (editable en Preferencias).',
             'sw2': 'Atajos en conflicto cambiados a %s (editables en Preferencias).',
         }),
+        ('zh_CN', {
+            'Preferences': '首选项',
+            'Shortcuts': '快捷键',
+            'Clipboard': '剪贴板',
+            'Search emojis…': '搜索表情符号…',
+            'Clear all': '全部清除',
+            'Use these shortcuts in WinV?': '在 WinV 中使用这些快捷键？',
+            'day1': '%d 天',
+            'day2': '%d 天',
+            'sw1': '冲突的快捷键已切换为 %s（可在首选项中修改）。',
+            'sw2': '冲突的快捷键已切换为 %s（可在首选项中修改）。',
+        }),
     ):
         mo_path = base_dir / lang / 'LC_MESSAGES' / 'winv.mo'
         with mo_path.open('rb') as f:
@@ -223,7 +239,7 @@ for base_dir in (tmp_locale, pathlib.Path('locale')):
     fr = gettext.translation('winv', localedir=str(base_dir), languages=['fr'], fallback=True)
     assert fr.gettext('Preferences') == 'Preferences'
 
-print(f'PASS: PO/POT parity ({len(pot_ids)} entries), compilation, and .mo resolution (pt_BR, es, fr fallback)')
+print(f'PASS: PO/POT parity ({len(pot_ids)} entries), compilation, and .mo resolution (pt_BR, es, zh_CN, fr fallback)')
 PY
 
 # 4. Release ZIP & SHA256SUMS Verification
@@ -240,11 +256,12 @@ required = {
     'metadata.json', 'extension.js', 'prefs.js', 'stylesheet.css',
     'schemas/org.gnome.shell.extensions.winv.gschema.xml', 'schemas/gschemas.compiled',
     'locale/pt_BR/LC_MESSAGES/winv.mo', 'locale/es/LC_MESSAGES/winv.mo',
+    'locale/zh_CN/LC_MESSAGES/winv.mo',
 }
 parity_files = [
     'metadata.json', 'extension.js', 'prefs.js', 'stylesheet.css',
     'characterData.js', 'characterView.js', 'clipboardManager.js', 'clipboardView.js',
-    'confirmDialog.js', 'constants.js', 'emoji.json', 'emojiView.js', 'keyboard.js',
+    'confirmDialog.js', 'constants.js', 'emoji.json', 'emojiView.js', 'i18n.js', 'keyboard.js',
     'keybindConflict.js', 'panelIndicator.js', 'registry.js', 'winvView.js', 'icons.js',
     'icon.svg', 'LICENSE', 'schemas/org.gnome.shell.extensions.winv.gschema.xml',
 ] + sorted(str(p) for p in pathlib.Path('icons').glob('*.svg'))
@@ -270,12 +287,13 @@ with zipfile.ZipFile(zip_path, 'r') as zf:
         zip_hash = hashlib.sha256(zf.read(rel)).hexdigest()
         ws_hash = hashlib.sha256(pathlib.Path(rel).read_bytes()).hexdigest()
         assert zip_hash == ws_hash, f'ZIP/workspace mismatch for {rel}'
-    for lang, word in (('pt_BR', 'Preferências'), ('es', 'Preferencias')):
+    for lang, word in (('pt_BR', 'Preferências'), ('es', 'Preferencias'), ('zh_CN', '首选项')):
         with zf.open(f'locale/{lang}/LC_MESSAGES/winv.mo') as mf:
             assert gettext.GNUTranslations(mf).gettext('Preferences') == word
 
 print(f'PASS: release ZIP ({len(infos)} members) SHA-256, allowlist, .mo, and workspace parity')
 PY
 
-# 5. Isolated Registry Unit & Security Suite
+# 5. Isolated Registry & i18n Unit & Security Suites
 XDG_CACHE_HOME="$winv_test_cache" gjs -m tests/registry.js
+gjs -m tests/i18n.js

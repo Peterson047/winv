@@ -55,6 +55,9 @@ const EXPECTED = {
         confirmClear: 'Confirm before clearing all',
         stripText: 'Trim whitespace from copied text',
         openAtCursor: 'Open popup at cursor',
+        languageGroup: 'Language',
+        interfaceLanguage: 'Interface language',
+        systemDefault: 'System default',
         disabled: 'Disabled',
         pressShortcut: 'Press shortcut…',
         subtitlePrefix: 'Enable or disable ',
@@ -73,6 +76,9 @@ const EXPECTED = {
         confirmClear: 'Confirmar ao limpar tudo',
         stripText: 'Remover espaços do texto copiado',
         openAtCursor: 'Abrir popup no cursor',
+        languageGroup: 'Idioma',
+        interfaceLanguage: 'Idioma da interface',
+        systemDefault: 'Padrão do sistema',
         disabled: 'Desativado',
         pressShortcut: 'Pressione o atalho…',
         subtitlePrefix: 'Ativa ou desativa ',
@@ -91,9 +97,33 @@ const EXPECTED = {
         confirmClear: 'Confirmar al borrar todo',
         stripText: 'Recortar espacios del texto copiado',
         openAtCursor: 'Abrir ventana emergente en el cursor',
+        languageGroup: 'Idioma',
+        interfaceLanguage: 'Idioma de la interfaz',
+        systemDefault: 'Predeterminado del sistema',
         disabled: 'Desactivado',
         pressShortcut: 'Pulsa el atajo…',
         subtitlePrefix: 'Activa o desactiva ',
+    },
+    zh_CN: {
+        pageTitle: 'WinV',
+        shortcutsGroup: '快捷键',
+        enableShortcuts: '启用快捷键',
+        openClip: '打开剪贴板历史记录',
+        openEmoji: '打开表情符号选择器',
+        behaviorGroup: '行为',
+        historySize: '历史记录大小',
+        saveImages: '保存图片',
+        pasteAuto: '自动粘贴',
+        moveTop: '将重复使用的项目移到顶部',
+        confirmClear: '全部清除前确认',
+        stripText: '去除复制文本首尾的空白',
+        openAtCursor: '在光标处打开弹出窗口',
+        languageGroup: '语言',
+        interfaceLanguage: '界面语言',
+        systemDefault: '系统默认',
+        disabled: '已禁用',
+        pressShortcut: '请按快捷键…',
+        subtitlePrefix: '全局启用或禁用 ',
     },
 };
 
@@ -141,7 +171,7 @@ for (const w of widgets) {
 
 for (const key of ['shortcutsGroup', 'enableShortcuts', 'openClip', 'openEmoji',
     'behaviorGroup', 'historySize', 'saveImages', 'pasteAuto', 'moveTop',
-    'confirmClear', 'stripText', 'openAtCursor']) {
+    'confirmClear', 'stripText', 'openAtCursor', 'languageGroup', 'interfaceLanguage']) {
     check(titles.has(tr[key]), `Missing localized Prefs title ${tr[key]} in ${JSON.stringify([...titles])}`);
 }
 
@@ -189,6 +219,41 @@ if (checkFallback) {
     settings.set_strv('clipboard-keybinding', prevClip);
     check(clipBtn.get_label() === clipLabel, `Restored shortcut expected ${clipLabel}, got ${clipBtn.get_label()}`);
 }
+
+// Verify language selector ComboRow and live page rebuild when switching language
+const findLanguageRow = root => collectWidgets(root).find(w => w instanceof Adw.ComboRow);
+const langRow = findLanguageRow(dialog);
+check(langRow, 'Missing language ComboRow');
+check(langRow.get_model().get_n_items() === 5, `Expected 5 language choices, got ${langRow.get_model().get_n_items()}`);
+check(langRow.get_model().get_string(0) === tr.systemDefault,
+    `Expected first language choice ${tr.systemDefault}, got ${langRow.get_model().get_string(0)}`);
+check(langRow.get_model().get_string(4) === '简体中文',
+    `Expected fifth language choice 简体中文, got ${langRow.get_model().get_string(4)}`);
+
+const flushIdle = () => {
+    const ctx = GLib.MainContext.default();
+    for (let i = 0; i < 20 && ctx.pending(); i++)
+        ctx.iteration(false);
+};
+
+// Switch to zh_CN (index 4) and verify live rebuild, then en (index 1), then restore auto (index 0)
+langRow.set_selected(4);
+flushIdle();
+const zhTitles = new Set(collectWidgets(dialog).filter(w => typeof w.get_title === 'function').map(w => w.get_title()));
+check(zhTitles.has(EXPECTED.zh_CN.shortcutsGroup) && zhTitles.has(EXPECTED.zh_CN.languageGroup),
+    `Live switch to zh_CN failed: ${JSON.stringify([...zhTitles])}`);
+
+findLanguageRow(dialog).set_selected(1);
+flushIdle();
+const enTitles = new Set(collectWidgets(dialog).filter(w => typeof w.get_title === 'function').map(w => w.get_title()));
+check(enTitles.has(EXPECTED.en.shortcutsGroup) && enTitles.has(EXPECTED.en.languageGroup),
+    `Live switch to en failed: ${JSON.stringify([...enTitles])}`);
+
+findLanguageRow(dialog).set_selected(0);
+flushIdle();
+const restoredTitles = new Set(collectWidgets(dialog).filter(w => typeof w.get_title === 'function').map(w => w.get_title()));
+check(restoredTitles.has(tr.shortcutsGroup) && restoredTitles.has(tr.languageGroup),
+    `Restore to auto (${localeKey}) failed: ${JSON.stringify([...restoredTitles])}`);
 
 // Verify close-request cleanup disconnects signals and nulls window._settings
 dialog.emit('close-request');

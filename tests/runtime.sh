@@ -36,7 +36,7 @@ glib-compile-schemas --strict "$extension_dir/$uuid/schemas"
 
 # Compile .mo catalogs into the staged extension dir so Extension and ExtensionPreferences load translations.
 mkdir -p "$extension_dir/$uuid/locale"
-for lang in pt_BR es; do
+for lang in pt_BR es zh_CN; do
     mkdir -p "$extension_dir/$uuid/locale/$lang/LC_MESSAGES"
     if command -v msgfmt >/dev/null 2>&1; then
         msgfmt --check -o "$extension_dir/$uuid/locale/$lang/LC_MESSAGES/winv.mo" "po/$lang.po"
@@ -170,7 +170,7 @@ if [ "${WINV_TEST_SKIP_FULL:-0}" != 1 ]; then
     run_shell_phase full en_US.UTF-8
 fi
 
-locales_list="${WINV_TEST_LOCALES:-C.UTF-8 en_US.UTF-8 pt_BR.UTF-8 es_ES.UTF-8 fr_FR.UTF-8}"
+locales_list="${WINV_TEST_LOCALES:-C.UTF-8 en_US.UTF-8 pt_BR.UTF-8 es_ES.UTF-8 zh_CN.UTF-8 fr_FR.UTF-8}"
 for loc in $locales_list; do
     run_shell_phase i18n "$loc"
 done

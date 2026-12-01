@@ -9,7 +9,7 @@ import GdkPixbuf from 'gi://GdkPixbuf';
 import Cogl from 'gi://Cogl';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {gettext as _, ngettext} from './i18n.js';
 import {DialogManager} from './confirmDialog.js';
 import {winvIcon} from './icons.js';
 

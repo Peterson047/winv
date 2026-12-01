@@ -116,6 +116,7 @@ function detectLocaleKey() {
     const raw = GLib.getenv('WINV_TEST_LOCALE') || GLib.getenv('LANGUAGE') || GLib.getenv('LC_ALL') || GLib.getenv('LANG') || 'C.UTF-8';
     if (raw.startsWith('pt_BR')) return 'pt_BR';
     if (raw.startsWith('es')) return 'es';
+    if (raw.startsWith('zh_CN') || raw === 'zh') return 'zh_CN';
     return 'en';
 }
 
@@ -855,6 +856,55 @@ export default class RuntimeTest extends Extension {
                 clearOk: 'Borrar',
                 clearCancel: 'Cancelar',
             },
+            zh_CN: {
+                conflictTitle: '在 WinV 中使用这些快捷键？',
+                conflictOk: '在 WinV 中使用',
+                conflictCancel: '保持当前设置',
+                conflictBody: 'GNOME 通知',
+                dragTitle: 'WinV 剪贴板',
+                settingsName: '首选项',
+                tabs: {
+                    clipboard: '剪贴板',
+                    emoji: '表情符号',
+                    kaomoji: '颜文字',
+                    symbols: '符号',
+                    favorites: '已固定',
+                },
+                searchHints: {
+                    emoji: '搜索表情符号…',
+                    kaomoji: '搜索颜文字…',
+                    symbols: '搜索符号…',
+                },
+                clipHeading: '剪贴板',
+                favHeading: '已固定',
+                emptyClipTitle: '尚未复制任何内容',
+                emptyClipHint: '复制一些内容，它将显示在这里。',
+                emptyFavTitle: '没有固定的项目',
+                emptyFavHint: '使用固定按钮将项目保存在这里。',
+                clearAll: '全部清除',
+                allEmojis: '所有表情符号',
+                smileysCat: '笑脸和人物',
+                noEmojis: '未找到表情符号',
+                noResults: '未找到结果',
+                currenciesGroup: '货币',
+                emojiQuery: '红心',
+                symbolQuery: '货币',
+                kaomojiQuery: '耸肩',
+                justNow: '刚刚',
+                min1: '1 分钟',
+                min5: '5 分钟',
+                hr1: '1 小时',
+                hr2: '2 小时',
+                day1: '1 天',
+                day3: '3 天',
+                pinItem: '固定项目',
+                unpinItem: '取消固定',
+                delItem: '从历史记录中删除',
+                clearTitle: '清除历史记录？',
+                clearDesc: '所有未固定的项目都将被删除。',
+                clearOk: '清除',
+                clearCancel: '取消',
+            },
         }[localeKey];
 
         // 1. Conflict dialog localization
@@ -973,7 +1023,36 @@ export default class RuntimeTest extends Extension {
         clearDlg.cancelButton.emit('clicked', Clutter.BUTTON_PRIMARY);
         await wait(150);
 
-        // 5. GTK4 WinVPrefs localized UI verification + live openPreferences window
+        // 5. Runtime language selector override (auto -> zh_CN -> en -> auto)
+        ext._settings.set_string('language', 'zh_CN');
+        await wait(60);
+        check(ext._indicator._content === null, 'Language change did not reset built popup content');
+        ext.open('clipboard');
+        await wait(120);
+        check(ext._indicator._content._dragHandle.text === 'WinV 剪贴板',
+            `Override zh_CN drag title: ${ext._indicator._content._dragHandle.text}`);
+        check(ext._indicator._content._clipboardView._heading.text === '剪贴板',
+            `Override zh_CN heading: ${ext._indicator._content._clipboardView._heading.text}`);
+
+        ext._settings.set_string('language', 'en');
+        await wait(60);
+        ext.open('clipboard');
+        await wait(120);
+        check(ext._indicator._content._dragHandle.text === 'WinV Clipboard',
+            `Override en drag title: ${ext._indicator._content._dragHandle.text}`);
+        check(ext._indicator._content._clipboardView._heading.text === 'Clipboard',
+            `Override en heading: ${ext._indicator._content._clipboardView._heading.text}`);
+
+        ext._settings.set_string('language', 'auto');
+        await wait(60);
+        ext.open('clipboard');
+        await wait(120);
+        check(ext._indicator._content._dragHandle.text === STR.dragTitle,
+            `Restored auto (${localeKey}) drag title: ${ext._indicator._content._dragHandle.text}`);
+        ext._indicator.close();
+        await wait(60);
+
+        // 6. GTK4 WinVPrefs localized UI verification + live openPreferences window
         await runPrefsCheck(ext.path, localeKey, false);
         ext.openPreferences();
         await waitUntil(() => global.get_window_actors().some(actor =>

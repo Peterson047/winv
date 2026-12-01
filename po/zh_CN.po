@@ -1,0 +1,908 @@
+# Simplified Chinese translations for winv.
+# Copyright (C) 2026 Peterson047
+# This file is distributed under the same license as the winv project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: winv 1.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-11-30 21:49-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.17.0\n"
+
+#: characterData.js:10
+msgid "Currencies"
+msgstr "货币"
+
+#: characterData.js:11
+msgid "Dollar"
+msgstr "美元"
+
+#: characterData.js:12
+msgid "Euro"
+msgstr "欧元"
+
+#: characterData.js:13
+msgid "Pound"
+msgstr "英镑"
+
+#: characterData.js:14
+msgid "Yen / Yuan"
+msgstr "日元 / 人民币"
+
+#: characterData.js:15
+msgid "Brazilian Real"
+msgstr "巴西雷亚尔"
+
+#: characterData.js:16
+msgid "Bitcoin"
+msgstr "比特币"
+
+#: characterData.js:17
+msgid "Cent"
+msgstr "分"
+
+#: characterData.js:18
+msgid "Indian Rupee"
+msgstr "印度卢比"
+
+#: characterData.js:19
+msgid "Won"
+msgstr "韩元"
+
+#: characterData.js:20
+msgid "Turkish Lira"
+msgstr "土耳其里拉"
+
+#: characterData.js:21
+msgid "Ruble"
+msgstr "卢布"
+
+#: characterData.js:22
+msgid "Dong"
+msgstr "越南盾"
+
+#: characterData.js:24
+msgid "Math"
+msgstr "数学"
+
+#: characterData.js:25
+msgid "Plus-minus"
+msgstr "正负号"
+
+#: characterData.js:26
+msgid "Infinity"
+msgstr "无穷大"
+
+#: characterData.js:27
+msgid "Not equal"
+msgstr "不等于"
+
+#: characterData.js:28
+msgid "Approximately equal"
+msgstr "约等于"
+
+#: characterData.js:29
+msgid "Less than or equal"
+msgstr "小于或等于"
+
+#: characterData.js:30
+msgid "Greater than or equal"
+msgstr "大于或等于"
+
+#: characterData.js:31
+msgid "Division"
+msgstr "除号"
+
+#: characterData.js:32
+msgid "Multiplication"
+msgstr "乘号"
+
+#: characterData.js:33
+msgid "Square root"
+msgstr "平方根"
+
+#: characterData.js:34
+msgid "Pi"
+msgstr "圆周率"
+
+#: characterData.js:35
+msgid "Sigma / Sum"
+msgstr "西格玛 / 求和"
+
+#: characterData.js:36
+msgid "Delta"
+msgstr "德尔塔"
+
+#: characterData.js:37
+msgid "Integral"
+msgstr "积分"
+
+#: characterData.js:38
+msgid "Per mille"
+msgstr "千分号"
+
+#: characterData.js:39
+msgid "Degree"
+msgstr "度"
+
+#: characterData.js:40
+msgid "Partial derivative"
+msgstr "偏导数"
+
+#: characterData.js:41
+msgid "Summation"
+msgstr "求和"
+
+#: characterData.js:42
+msgid "Product"
+msgstr "连乘"
+
+#: characterData.js:43
+msgid "Empty set"
+msgstr "空集"
+
+#: characterData.js:44
+msgid "Element of"
+msgstr "属于"
+
+#: characterData.js:45
+msgid "Not an element of"
+msgstr "不属于"
+
+#: characterData.js:46
+msgid "Intersection"
+msgstr "交集"
+
+#: characterData.js:47
+msgid "Union"
+msgstr "并集"
+
+#: characterData.js:48
+msgid "Squared"
+msgstr "平方"
+
+#: characterData.js:49
+msgid "Cubed"
+msgstr "立方"
+
+#: characterData.js:50
+msgid "One half"
+msgstr "二分之一"
+
+#: characterData.js:51
+msgid "One quarter"
+msgstr "四分之一"
+
+#: characterData.js:52
+msgid "Three quarters"
+msgstr "四分之三"
+
+#: characterData.js:54
+msgid "Punctuation & Symbols"
+msgstr "标点和符号"
+
+#: characterData.js:55
+msgid "Em dash"
+msgstr "破折号"
+
+#: characterData.js:56
+msgid "En dash"
+msgstr "连接号"
+
+#: characterData.js:57
+msgid "Left guillemet"
+msgstr "左尖角引号"
+
+#: characterData.js:58
+msgid "Right guillemet"
+msgstr "右尖角引号"
+
+#: characterData.js:59
+msgid "Trademark"
+msgstr "商标"
+
+#: characterData.js:60
+msgid "Copyright"
+msgstr "版权"
+
+#: characterData.js:61
+msgid "Registered trademark"
+msgstr "注册商标"
+
+#: characterData.js:62
+msgid "Ellipsis"
+msgstr "省略号"
+
+#: characterData.js:63
+msgid "Bullet"
+msgstr "项目符号"
+
+#: characterData.js:64
+msgid "Middle dot"
+msgstr "间隔号"
+
+#: characterData.js:65
+msgid "Section sign"
+msgstr "章节符号"
+
+#: characterData.js:66
+msgid "Pilcrow"
+msgstr "段落标记"
+
+#: characterData.js:67
+msgid "Dagger"
+msgstr "剑号"
+
+#: characterData.js:68
+msgid "Double dagger"
+msgstr "双剑号"
+
+#: characterData.js:69
+msgid "Left double quote"
+msgstr "左双引号"
+
+#: characterData.js:70
+msgid "Right double quote"
+msgstr "右双引号"
+
+#: characterData.js:71
+msgid "Left single quote"
+msgstr "左单引号"
+
+#: characterData.js:72
+msgid "Right single quote / Apostrophe"
+msgstr "右单引号 / 撇号"
+
+#: characterData.js:73
+msgid "Check mark"
+msgstr "对勾"
+
+#: characterData.js:74
+msgid "Cross mark"
+msgstr "叉号"
+
+#: characterData.js:75
+msgid "Star"
+msgstr "星形"
+
+#: characterData.js:76
+msgid "Heart"
+msgstr "爱心"
+
+#: characterData.js:78
+msgid "Arrows"
+msgstr "箭头"
+
+#: characterData.js:79
+msgid "Left arrow"
+msgstr "左箭头"
+
+#: characterData.js:80
+msgid "Up arrow"
+msgstr "上箭头"
+
+#: characterData.js:81
+msgid "Right arrow"
+msgstr "右箭头"
+
+#: characterData.js:82
+msgid "Down arrow"
+msgstr "下箭头"
+
+#: characterData.js:83
+msgid "Left-right arrow"
+msgstr "左右箭头"
+
+#: characterData.js:84
+msgid "Up-down arrow"
+msgstr "上下箭头"
+
+#: characterData.js:85
+msgid "Up-right arrow"
+msgstr "右上箭头"
+
+#: characterData.js:86
+msgid "Down-right arrow"
+msgstr "右下箭头"
+
+#: characterData.js:87
+msgid "Rightwards double arrow"
+msgstr "向右双箭头"
+
+#: characterData.js:88
+msgid "Leftwards double arrow"
+msgstr "向左双箭头"
+
+#: characterData.js:89
+msgid "Left-right double arrow"
+msgstr "左右双箭头"
+
+#: characterData.js:90
+msgid "Return arrow"
+msgstr "回车箭头"
+
+#: characterData.js:91
+msgid "Clockwise arrow"
+msgstr "顺时针箭头"
+
+#: characterData.js:92
+msgid "Counterclockwise arrow"
+msgstr "逆时针箭头"
+
+#: characterData.js:97
+msgid "Happy"
+msgstr "开心"
+
+#: characterData.js:98
+msgid "Cheerful smile"
+msgstr "愉快的笑"
+
+#: characterData.js:99
+msgid "Cute smile"
+msgstr "可爱的笑"
+
+#: characterData.js:100
+msgid "Very happy"
+msgstr "非常开心"
+
+#: characterData.js:101
+msgid "Shy smile"
+msgstr "害羞的笑"
+
+#: characterData.js:102
+msgid "Celebrating"
+msgstr "庆祝"
+
+#: characterData.js:103
+msgid "Sparkling magic"
+msgstr "闪亮魔法"
+
+#: characterData.js:104
+msgid "Serene smile"
+msgstr "安详的笑"
+
+#: characterData.js:105
+msgid "Excited"
+msgstr "兴奋"
+
+#: characterData.js:107
+msgid "Love"
+msgstr "爱"
+
+#: characterData.js:108
+msgid "Heart eyes"
+msgstr "花痴眼"
+
+#: characterData.js:109
+msgid "Hug"
+msgstr "拥抱"
+
+#: characterData.js:110
+msgid "Kiss"
+msgstr "亲亲"
+
+#: characterData.js:111
+msgid "Affection"
+msgstr "喜爱"
+
+#: characterData.js:112
+msgid "In love"
+msgstr "恋爱中"
+
+#: characterData.js:113
+msgid "Kiss and hug"
+msgstr "亲亲抱抱"
+
+#: characterData.js:115
+msgid "Sad"
+msgstr "难过"
+
+#: characterData.js:116
+msgid "Crying"
+msgstr "哭泣"
+
+#: characterData.js:117
+msgid "Sad face"
+msgstr "难过的脸"
+
+#: characterData.js:118
+msgid "Tears"
+msgstr "流泪"
+
+#: characterData.js:119
+msgid "Sobbing"
+msgstr "抽泣"
+
+#: characterData.js:120
+msgid "Wiping tears"
+msgstr "擦眼泪"
+
+#: characterData.js:121
+msgid "Disappointed"
+msgstr "失望"
+
+#: characterData.js:123
+msgid "Surprised"
+msgstr "惊讶"
+
+#: characterData.js:124
+msgid "Surprised face"
+msgstr "惊讶的脸"
+
+#: characterData.js:125
+msgid "Shocked"
+msgstr "震惊"
+
+#: characterData.js:126
+msgid "Open-mouthed"
+msgstr "张大嘴"
+
+#: characterData.js:127
+msgid "Wow"
+msgstr "哇"
+
+#: characterData.js:128
+msgid "Nervous"
+msgstr "紧张"
+
+#: characterData.js:129
+msgid "Awkward"
+msgstr "尴尬"
+
+#: characterData.js:131
+msgid "Gestures"
+msgstr "手势"
+
+#: characterData.js:132
+msgid "Shrug"
+msgstr "耸肩"
+
+#: characterData.js:133
+msgid "Table flip"
+msgstr "掀桌"
+
+#: characterData.js:134
+msgid "Put table back"
+msgstr "把桌子放回去"
+
+#: characterData.js:135
+msgid "Putting on sunglasses"
+msgstr "戴上墨镜"
+
+#: characterData.js:136
+msgid "Cool sunglasses"
+msgstr "酷炫墨镜"
+
+#: characterData.js:137
+msgid "Pointing"
+msgstr "指向"
+
+#: characterData.js:138
+msgid "Salute"
+msgstr "敬礼"
+
+#: characterData.js:139
+msgid "Wave hello"
+msgstr "挥手问好"
+
+#: characterData.js:141
+msgid "Animals"
+msgstr "动物"
+
+#: characterData.js:142
+msgid "Cat"
+msgstr "猫"
+
+#: characterData.js:143
+msgid "Bear"
+msgstr "熊"
+
+#: characterData.js:144
+msgid "Dog"
+msgstr "狗"
+
+#: characterData.js:145
+msgid "Sleeping cat"
+msgstr "睡觉的猫"
+
+#: characterData.js:146
+msgid "Rabbit"
+msgstr "兔子"
+
+#: characterData.js:147
+msgid "Bird"
+msgstr "鸟"
+
+#: characterView.js:79
+msgid "No results found"
+msgstr "未找到结果"
+
+#: clipboardView.js:18
+msgid "just now"
+msgstr "刚刚"
+
+#: clipboardView.js:21
+#, python-format
+msgid "%d min"
+msgid_plural "%d mins"
+msgstr[0] "%d 分钟"
+
+#: clipboardView.js:25
+#, python-format
+msgid "%d hr"
+msgid_plural "%d hrs"
+msgstr[0] "%d 小时"
+
+#: clipboardView.js:28
+#, python-format
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d 天"
+
+#: clipboardView.js:84
+msgid "Paste image"
+msgstr "粘贴图片"
+
+#: clipboardView.js:84
+msgid "Paste text"
+msgstr "粘贴文本"
+
+#: clipboardView.js:94
+msgid "Item options"
+msgstr "项目选项"
+
+#: clipboardView.js:104 clipboardView.js:140 clipboardView.js:143 clipboardView.js:216
+msgid "Unpin item"
+msgstr "取消固定"
+
+#: clipboardView.js:104 clipboardView.js:140 clipboardView.js:143 clipboardView.js:216
+msgid "Pin item"
+msgstr "固定项目"
+
+#: clipboardView.js:223
+msgid "Delete from history"
+msgstr "从历史记录中删除"
+
+#: clipboardView.js:269 clipboardView.js:309 winvView.js:101
+msgid "Clipboard"
+msgstr "剪贴板"
+
+#: clipboardView.js:274
+msgid "Clear all"
+msgstr "全部清除"
+
+#: clipboardView.js:309 winvView.js:103
+msgid "Pinned"
+msgstr "已固定"
+
+#: clipboardView.js:377
+msgid "No pinned items"
+msgstr "没有固定的项目"
+
+#: clipboardView.js:377
+msgid "Nothing copied yet"
+msgstr "尚未复制任何内容"
+
+#: clipboardView.js:379
+msgid "Use the pin button to save items here."
+msgstr "使用固定按钮将项目保存在这里。"
+
+#: clipboardView.js:379
+msgid "Copy something and it will appear here."
+msgstr "复制一些内容，它将显示在这里。"
+
+#: clipboardView.js:398
+msgid "Clear history?"
+msgstr "清除历史记录？"
+
+#: clipboardView.js:398
+msgid "All unpinned items will be removed."
+msgstr "所有未固定的项目都将被删除。"
+
+#: clipboardView.js:399
+msgid "Clear"
+msgstr "清除"
+
+#: clipboardView.js:399
+msgid "Cancel"
+msgstr "取消"
+
+#: emojiView.js:22
+msgid "Smileys & People"
+msgstr "笑脸和人物"
+
+#: emojiView.js:23
+msgid "Animals & Nature"
+msgstr "动物和自然"
+
+#: emojiView.js:24
+msgid "Food & Drink"
+msgstr "食物和饮料"
+
+#: emojiView.js:25
+msgid "Travel & Places"
+msgstr "旅行和地点"
+
+#: emojiView.js:26
+msgid "Activities"
+msgstr "活动"
+
+#: emojiView.js:27
+msgid "Objects"
+msgstr "物品"
+
+#: emojiView.js:28 winvView.js:103
+msgid "Symbols"
+msgstr "符号"
+
+#: emojiView.js:29
+msgid "Flags"
+msgstr "旗帜"
+
+#: emojiView.js:104
+msgid "Recently used"
+msgstr "最近使用"
+
+#: emojiView.js:114 emojiView.js:159 emojiView.js:201
+msgid "All emojis"
+msgstr "所有表情符号"
+
+#: emojiView.js:200
+msgid "Results"
+msgstr "结果"
+
+#: emojiView.js:206
+msgid "No emojis found"
+msgstr "未找到表情符号"
+
+#: extension.js:320 extension.js:580 extension.js:591 prefs.js:45
+msgid "WinV"
+msgstr "WinV"
+
+#: extension.js:321
+#, python-format
+msgid "Conflicting shortcut switched to %s (editable in Preferences)."
+msgid_plural "Conflicting shortcuts switched to %s (editable in Preferences)."
+msgstr[0] "冲突的快捷键已切换为 %s（可在首选项中修改）。"
+
+#: extension.js:334
+msgid "This shortcut is already in use:"
+msgid_plural "These shortcuts are already in use:"
+msgstr[0] "以下快捷键已被占用："
+
+#: extension.js:341
+msgid "If you confirm, WinV will use these shortcuts while active. When disabled, your previous shortcuts will be restored."
+msgstr "如果确认，WinV 在启用期间将使用这些快捷键。禁用 WinV 后，将恢复您之前的快捷键。"
+
+#: extension.js:373
+msgid "Use these shortcuts in WinV?"
+msgstr "在 WinV 中使用这些快捷键？"
+
+#: extension.js:375
+msgid "Use in WinV"
+msgstr "在 WinV 中使用"
+
+#: extension.js:376
+msgid "Keep current"
+msgstr "保持当前设置"
+
+#: extension.js:580 extension.js:591
+msgid "Copied — press Ctrl+V."
+msgstr "已复制 — 请按 Ctrl+V。"
+
+#: keybindConflict.js:65
+msgid "Space"
+msgstr "空格"
+
+#: keybindConflict.js:196
+msgid "GNOME Notifications"
+msgstr "GNOME 通知"
+
+#: keybindConflict.js:197
+#, python-format
+msgid "GNOME: %s"
+msgstr "GNOME：%s"
+
+#: keybindConflict.js:207
+msgid "IBus Emoji Picker"
+msgstr "IBus 表情符号选择器"
+
+#: keybindConflict.js:208
+msgid "IBus Unicode Input"
+msgstr "IBus Unicode 输入"
+
+#: keybindConflict.js:227
+msgid "Custom shortcut"
+msgstr "自定义快捷键"
+
+#: prefs.js:96
+msgid "Shortcuts"
+msgstr "快捷键"
+
+#: prefs.js:99
+msgid "Enable shortcuts"
+msgstr "启用快捷键"
+
+#: prefs.js:112
+#, python-format
+msgid "Enable or disable %s and %s globally"
+msgstr "全局启用或禁用 %s 和 %s"
+
+#: prefs.js:117
+msgid "Enable or disable WinV keyboard shortcuts globally"
+msgstr "全局启用或禁用 WinV 键盘快捷键"
+
+#: prefs.js:126
+msgid "Open clipboard history"
+msgstr "打开剪贴板历史记录"
+
+#: prefs.js:127 prefs.js:139
+msgid "Click and press the desired shortcut"
+msgstr "点击后按下想要的快捷键"
+
+#: prefs.js:138
+msgid "Open emoji picker"
+msgstr "打开表情符号选择器"
+
+#: prefs.js:173
+msgid "Disabled"
+msgstr "已禁用"
+
+#: prefs.js:199 prefs.js:241
+msgid "Press shortcut…"
+msgstr "请按快捷键…"
+
+#: prefs.js:249
+msgid "Behavior"
+msgstr "行为"
+
+#: prefs.js:252
+msgid "History size"
+msgstr "历史记录大小"
+
+#: prefs.js:253
+msgid "Maximum number of items kept"
+msgstr "保留的最大项目数"
+
+#: prefs.js:266
+msgid "Save images"
+msgstr "保存图片"
+
+#: prefs.js:266
+msgid "Include screenshots and copied images"
+msgstr "包括截图和复制的图片"
+
+#: prefs.js:267
+msgid "Paste automatically"
+msgstr "自动粘贴"
+
+#: prefs.js:267
+msgid "Simulate Ctrl+V in the focused app when selecting an item"
+msgstr "选择项目时在当前应用中模拟 Ctrl+V"
+
+#: prefs.js:268
+msgid "Move reused item to top"
+msgstr "将重复使用的项目移到顶部"
+
+#: prefs.js:269
+msgid "Confirm before clearing all"
+msgstr "全部清除前确认"
+
+#: prefs.js:270 schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Trim whitespace from copied text"
+msgstr "去除复制文本首尾的空白"
+
+#: prefs.js:271
+msgid "Open popup at cursor"
+msgstr "在光标处打开弹出窗口"
+
+#: prefs.js:271
+msgid "Turn off to open centered on screen"
+msgstr "关闭后将在屏幕中央打开"
+
+#: prefs.js:279
+msgid "Language"
+msgstr "语言"
+
+#: prefs.js:282
+msgid "System default"
+msgstr "系统默认"
+
+#: prefs.js:284
+msgid "Interface language"
+msgstr "界面语言"
+
+#: prefs.js:285
+msgid "System default follows the desktop language and falls back to English"
+msgstr "“系统默认”跟随桌面语言，不支持时使用英语"
+
+#: winvView.js:81
+msgid "WinV Clipboard"
+msgstr "WinV 剪贴板"
+
+#: winvView.js:94
+msgid "Preferences"
+msgstr "首选项"
+
+#: winvView.js:96
+msgid "Close"
+msgstr "关闭"
+
+#: winvView.js:102
+msgid "Emojis"
+msgstr "表情符号"
+
+#: winvView.js:102
+msgid "Kaomojis"
+msgstr "颜文字"
+
+#: winvView.js:115 winvView.js:253
+msgid "Search emojis…"
+msgstr "搜索表情符号…"
+
+#: winvView.js:252
+msgid "Search kaomojis…"
+msgstr "搜索颜文字…"
+
+#: winvView.js:253
+msgid "Search symbols…"
+msgstr "搜索符号…"
+
+#: metadata.json:4
+msgid ""
+"Text and image clipboard history on GNOME with Super+V. Super+. opens emojis. Five tabs: Clipboard, Emojis, Kaomojis,"
+" Symbols, and Pinned, with search, cards, and automatic pasting into the focused app."
+msgstr "在 GNOME 上按 Super+V 查看文本和图片剪贴板历史，按 Super+. 打开表情符号。包含剪贴板、表情符号、颜文字、符号和已固定五个标签页，支持搜索、卡片显示，并可自动粘贴到当前应用。"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Enable keyboard shortcuts"
+msgstr "启用键盘快捷键"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Open the clipboard history popup"
+msgstr "打开剪贴板历史弹出窗口"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Open the emoji picker (matches the Windows 11 Win+. shortcut)"
+msgstr "打开表情符号选择器（与 Windows 11 的 Win+. 快捷键一致）"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Shortcut conflicts the user approved for WinV"
+msgstr "用户已批准由 WinV 接管的冲突快捷键"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Maximum number of items kept in history"
+msgstr "历史记录中保留的最大项目数"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Store copied images in the history"
+msgstr "在历史记录中保存复制的图片"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Automatically paste the selected item (Ctrl+V) into the focused app"
+msgstr "自动将所选项目粘贴（Ctrl+V）到当前应用"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Move a reused item to the top of the history"
+msgstr "将重复使用的项目移到历史记录顶部"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Ask for confirmation before clearing the history"
+msgstr "清除历史记录前请求确认"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Open the popup at the mouse cursor (Windows-style)"
+msgstr "在鼠标光标处打开弹出窗口（Windows 风格）"
+
+#: schemas/org.gnome.shell.extensions.winv.gschema.xml
+msgid "Interface language (\"auto\" follows the desktop language)"
+msgstr "界面语言（“auto”跟随桌面语言）"

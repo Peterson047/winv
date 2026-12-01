@@ -2,7 +2,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import Pango from 'gi://Pango';
-import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {gettext as _} from './i18n.js';
 import {KAOMOJI_GROUPS, SYMBOL_GROUPS} from './characterData.js';
 import {normalizeSearch} from './constants.js';
 
