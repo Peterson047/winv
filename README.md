@@ -1,8 +1,12 @@
-## WinV — Clipboard &amp; Emoji for GNOME
+<p align="center">
+  <img src="./public/logo.svg" width="112" height="112" alt="WinV logo">
+</p>
 
-&gt; Bring the Windows 11 clipboard history and emoji picker experience to GNOME.
+<h1 align="center">WinV — Clipboard &amp; Emoji for GNOME</h1>
 
-![WinV Demo](./public/demo.gif)
+<p align="center">Bring the Windows 11 clipboard history and emoji picker experience to GNOME.</p>
+
+![WinV opening on GNOME, zooming in to demonstrate clipboard history, pinned items, emoji search, kaomojis, symbols, images and automatic paste](./public/demo.gif)
 
 WinV is a GNOME Shell extension that recreates the **Windows 11 "Win+V" clipboard**
 **history** and the **"Win+." emoji picker** — including the floating, cursor-anchored
