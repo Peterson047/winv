@@ -83,10 +83,15 @@ async function runPrefsCheck(extPath, localeKey, checkFallback = false) {
     const launcher = new Gio.SubprocessLauncher({
         flags: Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
     });
-    const prevTypelib = GLib.getenv('GI_TYPELIB_PATH');
-    launcher.setenv('GI_TYPELIB_PATH',
-        prevTypelib ? `/usr/lib/gnome-shell/girepository-1.0:${prevTypelib}` : '/usr/lib/gnome-shell/girepository-1.0',
-        true);
+    const privateLibDirs = ['/usr/lib64/gnome-shell', '/usr/lib/gnome-shell']
+        .filter(path => GLib.file_test(path, GLib.FileTest.IS_DIR));
+    launcher.setenv('GI_TYPELIB_PATH', [
+        ...privateLibDirs.map(path => `${path}/girepository-1.0`),
+        GLib.getenv('GI_TYPELIB_PATH'),
+    ].filter(Boolean).join(':'), true);
+    launcher.setenv('LD_LIBRARY_PATH', [
+        ...privateLibDirs, GLib.getenv('LD_LIBRARY_PATH'),
+    ].filter(Boolean).join(':'), true);
     const proc = launcher.spawnv(argv);
     const [stdout, stderr] = await new Promise((resolve, reject) => {
         proc.communicate_utf8_async(null, null, (obj, res) => {
@@ -233,8 +238,9 @@ export default class RuntimeTest extends Extension {
         check(JSON.stringify(ext._settings.get_strv('emoji-keybinding')) === JSON.stringify(['<Super><Shift>period']),
             `Emoji fallback not persisted: ${JSON.stringify(ext._settings.get_strv('emoji-keybinding'))}`);
 
-        const keyboard = Clutter.get_default_backend().get_default_seat()
-            .create_virtual_device(Clutter.VirtualDeviceType.KEYBOARD);
+        const backend = global.stage.context?.get_backend() ?? Clutter.get_default_backend();
+        const seat = backend.get_default_seat();
+        const keyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         pressShortcut(keyboard, [Clutter.KEY_Super_L, Clutter.KEY_Shift_L], Clutter.KEY_v);
         await waitUntil(() => ext._indicator.isOpen && ext._indicator.activeTab === 'clipboard', 2500,
             'Fallback virtual-keyboard Super+Shift+V failed to open clipboard tab');
@@ -604,8 +610,7 @@ export default class RuntimeTest extends Extension {
         check(ext._indicator.isOpen, 'Popup failed after re-enable');
         ext._indicator.close();
 
-        const restoredKeyboard = Clutter.get_default_backend().get_default_seat()
-            .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        const restoredKeyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         for (const [key, tab] of [[Clutter.KEY_v, 'clipboard'], [Clutter.KEY_period, 'emoji']]) {
             pressShortcut(restoredKeyboard, [Clutter.KEY_Super_L], key);
             await waitUntil(() => ext._indicator.isOpen && ext._indicator.activeTab === tab, 2500,
@@ -629,8 +634,7 @@ export default class RuntimeTest extends Extension {
             menuY + ext._indicator.menu.actor.height <= area.y + area.height, 'Popup escaped work area');
         ext._indicator.close();
 
-        const pointer = Clutter.get_default_backend().get_default_seat()
-            .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+        const pointer = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
         const movePointer = async (x, y) => {
             for (let attempt = 0; attempt < 4; attempt++) {
                 const [currentX, currentY] = global.get_pointer();

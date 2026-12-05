@@ -20,6 +20,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 import { POPUP_WIDTH, POPUP_MAX_HEIGHT } from './constants.js';
 import { WinvContent } from './winvView.js';
+import { closePopupMenu } from './compat.js';
 
 export const WinVIndicator = GObject.registerClass({
     GTypeName: 'WinVIndicator',
@@ -152,7 +153,7 @@ export const WinVIndicator = GObject.registerClass({
     }
 
     close() {
-        if (this.menu.isOpen) this.menu.close(0);
+        if (this.menu.isOpen) closePopupMenu(this.menu);
     }
 
     get isOpen() { return this.menu.isOpen; }

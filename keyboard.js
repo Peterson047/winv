@@ -4,12 +4,6 @@ import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-// VirtualDeviceType is the modern name (GNOME 47+); InputDeviceType is the
-// legacy one (still present as an alias on 50). Prefer the new enum and fall
-// back so the same code runs on 46–50.
-const KEYBOARD_DEVICE_TYPE =
-    Clutter.VirtualDeviceType?.KEYBOARD ?? Clutter.InputDeviceType.KEYBOARD_DEVICE;
-
 export class Keyboard {
     #device;
     #contentPurpose;
@@ -17,8 +11,9 @@ export class Keyboard {
 
     constructor() {
         try {
-            const seat = Clutter.get_default_backend().get_default_seat();
-            this.#device = seat.create_virtual_device(KEYBOARD_DEVICE_TYPE);
+            const backend = global.stage.context?.get_backend() ?? Clutter.get_default_backend();
+            const seat = backend.get_default_seat();
+            this.#device = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
             this.#ready = true;
         } catch (e) {
             console.error('WinV: could not create virtual keyboard device:', e);

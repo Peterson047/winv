@@ -10,6 +10,7 @@ import { gettext as _ } from './i18n.js';
 
 import { EMOJI_GRID_COLUMNS, normalizeSearch } from './constants.js';
 import { winvIcon } from './icons.js';
+import { boxOrientation } from './compat.js';
 
 const N_ = s => s;
 
@@ -66,7 +67,7 @@ export class EmojiView {
     }
 
     build() {
-        const box = new St.BoxLayout({ vertical: true, reactive: true, y_expand: true });
+        const box = new St.BoxLayout({ ...boxOrientation(), reactive: true, y_expand: true });
 
         // Category bar (also a drag handle). Wrapped in a horizontal ScrollView
         // so the nine category buttons scroll instead of overflowing the popup
@@ -97,9 +98,9 @@ export class EmojiView {
             y_expand: true,
         });
         const scrollBody = new St.BoxLayout({
-            vertical: true, style_class: 'winv-emoji-body', x_expand: true,
+            ...boxOrientation(), style_class: 'winv-emoji-body', x_expand: true,
         });
-        this._recentSection = new St.BoxLayout({vertical: true, visible: false});
+        this._recentSection = new St.BoxLayout({...boxOrientation(), visible: false});
         this._recentSection.add_child(new St.Label({
             text: _('Recently used'), style_class: 'winv-emoji-heading',
         }));
@@ -114,7 +115,7 @@ export class EmojiView {
         this._gridHeading = new St.Label({text: _('All emojis'), style_class: 'winv-emoji-heading'});
         scrollBody.add_child(this._gridHeading);
         this._gridContainer = new St.BoxLayout({
-            vertical: true, style_class: 'winv-emoji-grid-wrapper', x_expand: true,
+            ...boxOrientation(), style_class: 'winv-emoji-grid-wrapper', x_expand: true,
         });
         scrollBody.add_child(this._gridContainer);
         this._scrollView.set_child(scrollBody);

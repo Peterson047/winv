@@ -12,6 +12,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _, ngettext} from './i18n.js';
 import {DialogManager} from './confirmDialog.js';
 import {winvIcon} from './icons.js';
+import {boxOrientation, closePopupMenu} from './compat.js';
 
 function relativeTime(timestamp) {
     const elapsed = Math.max(0, Date.now() - timestamp);
@@ -39,7 +40,7 @@ const HistoryRow = GObject.registerClass({
     _init(entry, menuManager, highlighted, thumbnailCache = null) {
         super._init({
             style_class: `winv-card ${entry.isImage() ? 'winv-image-card' : 'winv-text-card'}`,
-            vertical: false, x_expand: true, y_expand: false, y_align: Clutter.ActorAlign.START,
+            ...boxOrientation(false), x_expand: true, y_expand: false, y_align: Clutter.ActorAlign.START,
         });
         this.entry = entry;
         this._menuManager = menuManager;
@@ -52,7 +53,7 @@ const HistoryRow = GObject.registerClass({
         this._thumbCancellable = null;
         if (this._highlighted) this.add_style_pseudo_class('selected');
 
-        const body = new St.BoxLayout({vertical: true, style_class: 'winv-card-body', x_expand: true});
+        const body = new St.BoxLayout({...boxOrientation(), style_class: 'winv-card-body', x_expand: true});
         if (entry.isImage()) {
             this._thumbnail = new St.Widget({
                 width: 90, height: 124, style_class: 'winv-card-image',
@@ -95,7 +96,7 @@ const HistoryRow = GObject.registerClass({
             x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START,
         });
         this._moreBtn.connect('clicked', () => this._openActions());
-        const actions = new St.BoxLayout({vertical: true, style_class: 'winv-card-actions', y_expand: true});
+        const actions = new St.BoxLayout({...boxOrientation(), style_class: 'winv-card-actions', y_expand: true});
         actions.add_child(this._moreBtn);
         actions.add_child(new St.Widget({y_expand: true}));
         this._pinBtn = new St.Button({
@@ -215,14 +216,14 @@ const HistoryRow = GObject.registerClass({
             this._pinMenuItem = new PopupMenu.PopupMenuItem(
                 this.entry.isFavorite() ? _('Unpin item') : _('Pin item'));
             this._pinMenuItem.connect('activate', () => {
-                menu.close(0);
+                closePopupMenu(menu);
                 this.emit('toggle-pin', this.entry);
             });
             menu.addMenuItem(this._pinMenuItem);
             menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
             this._delMenuItem = new PopupMenu.PopupMenuItem(_('Delete from history'));
             this._delMenuItem.connect('activate', () => {
-                menu.close(0);
+                closePopupMenu(menu);
                 this.emit('deleted', this.entry);
             });
             menu.addMenuItem(this._delMenuItem);
@@ -230,7 +231,7 @@ const HistoryRow = GObject.registerClass({
         this._actionsMenu.toggle();
     }
 
-    closeActions() { this._actionsMenu?.close(0); }
+    closeActions() { closePopupMenu(this._actionsMenu); }
 });
 
 export class ClipboardView {
@@ -262,7 +263,7 @@ export class ClipboardView {
     }
 
     build() {
-        const box = new St.BoxLayout({vertical: true, y_expand: true, x_expand: true});
+        const box = new St.BoxLayout({...boxOrientation(), y_expand: true, x_expand: true});
         this._actionsManager = new PopupMenu.PopupMenuManager(box);
         const toolbar = new St.BoxLayout({style_class: 'winv-clipboard-toolbar'});
         this._heading = new St.Label({
@@ -282,11 +283,11 @@ export class ClipboardView {
             hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC,
             x_expand: true, y_expand: true,
         });
-        this._list = new St.BoxLayout({vertical: true, style_class: 'winv-history-section', x_expand: true});
+        this._list = new St.BoxLayout({...boxOrientation(), style_class: 'winv-history-section', x_expand: true});
         this._scrollView.set_child(this._list);
         box.add_child(this._scrollView);
         this._empty = new St.BoxLayout({
-            vertical: true, style_class: 'winv-empty', y_expand: true,
+            ...boxOrientation(), style_class: 'winv-empty', y_expand: true,
             y_align: Clutter.ActorAlign.CENTER, x_align: Clutter.ActorAlign.CENTER,
         });
         this._emptyIcon = new St.Bin({child: winvIcon('clipboard', 32), style_class: 'winv-empty-icon'});

@@ -10,7 +10,8 @@ trap 'rm -rf "$winv_test_cache" "$winv_check_tmp"' EXIT
 for source in ./*.js tests/*.js; do
     node --input-type=module --check < "$source"
 done
-bash -n install.sh scripts/build.sh tests/check.sh tests/installer.sh tests/runtime.sh
+bash -n install.sh scripts/build.sh tests/check.sh tests/installer.sh tests/runtime.sh \
+    tests/fedora51.sh tests/fedora51/entry.sh tests/fedora51/desktop.sh
 python3 - <<'PY'
 import ast, json, pathlib
 
@@ -18,11 +19,11 @@ ast.parse(pathlib.Path('tests/clipboard-target.py').read_text(encoding='utf-8'))
 
 meta = json.loads(pathlib.Path('metadata.json').read_text(encoding='utf-8'))
 assert meta.get('uuid') == 'winv@peterson047.github.io', meta
-assert meta.get('version') == 3, meta
-assert meta.get('version-name') == '1.1.0', meta
+assert meta.get('version') == 4, meta
+assert meta.get('version-name') == '1.1.1', meta
 assert meta.get('gettext-domain') == 'winv', meta
 assert meta.get('session-modes') == ['user'], meta
-for ver in ('46', '47', '48', '49', '50'):
+for ver in ('46', '47', '48', '49', '50', '51'):
     assert ver in meta.get('shell-version', []), f'Missing shell-version {ver}'
 
 emojis = json.loads(pathlib.Path('emoji.json').read_text(encoding='utf-8'))
@@ -37,10 +38,10 @@ all_kw = {k.lower() for e in emojis for k in e['keywords']}
 for expected_kw in ('heart', 'coração', 'corazón', '红心'):
     assert expected_kw in all_kw, f'Missing multilingual emoji keyword: {expected_kw}'
 
-for doc in ('README.md', 'docs/RELEASE_1.0.md', 'docs/RELEASE_1.1.md', 'docs/PENDING_ISSUES.md', 'docs/COMPATIBILITY_SPEC.md'):
+for doc in ('README.md', 'docs/RELEASE_1.0.md', 'docs/RELEASE_1.1.md', 'docs/RELEASE_1.1.1.md', 'docs/PENDING_ISSUES.md', 'docs/COMPATIBILITY_SPEC.md'):
     p = pathlib.Path(doc)
     assert p.is_file() and p.stat().st_size > 0, f'Missing or empty doc: {doc}'
-assert '1.1.0' in pathlib.Path('README.md').read_text(encoding='utf-8'), 'README missing 1.1.0'
+assert '1.1.1' in pathlib.Path('README.md').read_text(encoding='utf-8'), 'README missing 1.1.1'
 print('PASS: syntax, metadata.json, emoji.json, and docs')
 PY
 
@@ -261,7 +262,7 @@ required = {
 parity_files = [
     'metadata.json', 'extension.js', 'prefs.js', 'stylesheet.css',
     'characterData.js', 'characterView.js', 'clipboardManager.js', 'clipboardView.js',
-    'confirmDialog.js', 'constants.js', 'emoji.json', 'emojiView.js', 'i18n.js', 'keyboard.js',
+    'compat.js', 'confirmDialog.js', 'constants.js', 'emoji.json', 'emojiView.js', 'i18n.js', 'keyboard.js',
     'keybindConflict.js', 'panelIndicator.js', 'registry.js', 'winvView.js', 'icons.js',
     'icon.svg', 'LICENSE', 'schemas/org.gnome.shell.extensions.winv.gschema.xml',
 ] + sorted(str(p) for p in pathlib.Path('icons').glob('*.svg'))

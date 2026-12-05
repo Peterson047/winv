@@ -23,6 +23,7 @@ import { ClipboardView } from './clipboardView.js';
 import { EmojiView } from './emojiView.js';
 import { winvIcon } from './icons.js';
 import { CharacterView } from './characterView.js';
+import { boxOrientation } from './compat.js';
 
 const TAB_CLIPBOARD = 'clipboard';
 const TAB_EMOJI = 'emoji';
@@ -123,7 +124,7 @@ export class WinvContent {
         menu.box.add_child(this._search);
 
         // ---- Content area ----
-        this._contentBox = new St.BoxLayout({ vertical: true, x_expand: true, y_expand: true });
+        this._contentBox = new St.BoxLayout({ ...boxOrientation(), x_expand: true, y_expand: true });
         menu.box.add_child(this._contentBox);
 
         // Instantiate all views once for fast tab switching.
@@ -211,7 +212,7 @@ export class WinvContent {
     get activeTab() { return this._activeTab; }
 
     _tabButton(tabId, label) {
-        const column = new St.BoxLayout({vertical: true, style_class: 'winv-nav-content'});
+        const column = new St.BoxLayout({...boxOrientation(), style_class: 'winv-nav-content'});
         column.add_child(tabId === TAB_SYMBOLS
             ? new St.Label({text: 'ƒ(x)', style_class: 'winv-symbol-tab', x_align: Clutter.ActorAlign.CENTER})
             : winvIcon(TAB_ICONS[tabId], 20));

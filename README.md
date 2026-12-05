@@ -98,7 +98,7 @@ SHA-256 digest before extracting.
 
 ### Test without logging out
 
-GNOME 50 can run the full automated validation suites in isolated temporary
+GNOME 50 and 51 can run the full automated validation suites in isolated temporary
 environments (using `GSETTINGS_BACKEND=keyfile` and a separate headless Wayland
 compositor) without touching your live desktop session or host shortcuts:
 
@@ -116,10 +116,38 @@ scrolling, persistence, rapid enable/disable lifecycle, native pointer drag, and
 Preferences window. Logs and screenshots are saved in the printed `/tmp/winv-runtime.*`
 directory.
 
-### Publish 1.1
+### Test GNOME 51 on Fedora from Ubuntu
+
+The development tree includes a Fedora 45 / GNOME Shell 51 environment:
+
+```bash
+bash tests/fedora51.sh --desktop   # Interactive GNOME 51 window
+bash tests/fedora51.sh --headless  # Complete automated runtime suite
+```
+
+Docker must be running. To select a Docker context, prefix either command with
+`WINV_DOCKER_CONTEXT=default`. The first run downloads Fedora and installs its
+test packages inside the image; subsequent runs reuse the image cache.
+The image uses your desktop user's UID/GID so it can access the Wayland socket.
+Run the launcher as your desktop user with Docker access, without `sudo`.
+
+Desktop mode requires a Wayland host and opens **Mutter Development Kit** with
+the built WinV ZIP and a text editor. Use the window menu's system-shortcut
+capture option to send `Super+V` and `Super+.` to the test desktop, or click the
+clipboard indicator in its top panel. Closing the window stops the environment.
+Logs and screenshots are collected in the printed `/tmp/winv-fedora51.*` directory.
+
+This is Fedora userspace in a container using the host kernel. It has a separate
+home, settings, history and D-Bus session; desktop mode shares a Wayland socket,
+and Mutter Development Kit bridges the clipboard while open. Shell, Mutter, GTK,
+clipboard and virtual input are real; logind session/power management uses a test
+fixture. No Ubuntu desktop packages are changed. This does not validate Fedora's
+boot, login or hardware integration.
+
+### Publish 1.1.1
 
 After validating the installed candidate in the real desktop session, publish tag
-`v1.1.0` with both files from `dist/`: the extension ZIP and `SHA256SUMS`. The curl
+`v1.1.1` with both files from `dist/`: the extension ZIP and `SHA256SUMS`. The curl
 installer uses GitHub's latest stable release and requires both assets.
 
 ### Verify it's running
@@ -152,11 +180,12 @@ from `gnome-extensions prefs winv@peterson047.github.io`, or via the Extensions 
 
 | GNOME Shell | Status |
 | --- | --- |
+| **51** | ✅ Verified in Fedora 45 headless Wayland (`user` mode) and manual desktop testing |
 | **50** | ✅ Verified in headless Wayland (`user` and `ubuntu` modes) |
 | 49, 48, 47, 46 | ⚠️ Compatible ESM & GI APIs declared; awaiting per-version runtime test |
 
 The extension uses the modern **ESM module system** (`import` syntax) introduced  
-in GNOME 45 and declares `shell-version` `46`–`50`.
+in GNOME 45 and declares `shell-version` `46`–`51` starting with WinV **1.1.1**.
 
 **Requirements:**
 
@@ -173,6 +202,7 @@ winv@peterson047.github.io/
 ├── prefs.js                   # Preferences UI (GTK4 / libadwaita)
 ├── stylesheet.css             # Mac-reference surfaces, cards, tabs and menus
 ├── constants.js               # Shared keys, mimetypes, normalization, sizing constants
+├── compat.js                  # Layout orientation and popup arguments across Shell versions
 ├── i18n.js                    # Translation helper + optional per-extension .mo loader
 ├── icons.js / icons/          # Validated bundled symbolic SVG icons
 │

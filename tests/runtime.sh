@@ -64,11 +64,13 @@ cp tests/prefs_check.js "$WINV_TEST_ROOT/"
 if [ -n "${WINV_TEST_REFERENCE_IMAGE:-}" ]; then
     cp -- "$WINV_TEST_REFERENCE_IMAGE" "$WINV_TEST_ROOT/reference.png"
 fi
-cat > "$extension_dir/$runner/metadata.json" <<'JSON'
-{"uuid":"winv-test@local","name":"WinV runtime tests","description":"Isolated tests","shell-version":["50"],"version":1}
-JSON
-
 shell_version=$(gnome-shell --version)
+shell_major=${shell_version##* }
+shell_major=${shell_major%%.*}
+[[ "$shell_major" =~ ^[0-9]+$ ]]
+printf '{"uuid":"winv-test@local","name":"WinV runtime tests","description":"Isolated tests","shell-version":["%s"],"version":1}\n' \
+    "$shell_major" > "$extension_dir/$runner/metadata.json"
+
 shell_command=(gnome-shell "--mode=${WINV_TEST_SESSION_MODE:-user}" --headless --wayland --no-x11 --virtual-monitor=1280x900)
 if [ "${WINV_TEST_GDB:-0}" = 1 ]; then
     shell_command=(gdb --batch -ex run -ex 'bt 30' --args "${shell_command[@]}")

@@ -8,6 +8,7 @@ import GObject from 'gi://GObject';
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
+import {boxOrientation} from './compat.js';
 
 export const ConfirmDialog = GObject.registerClass({
     GTypeName: 'WinVConfirmDialog',
@@ -18,7 +19,7 @@ export const ConfirmDialog = GObject.registerClass({
         this._winvActionTaken = false;
 
         const messageBox = new St.BoxLayout({
-            vertical: true,
+            ...boxOrientation(),
             x_expand: true,
             y_expand: true,
         });
@@ -44,7 +45,7 @@ export const ConfirmDialog = GObject.registerClass({
             y_expand: true,
         });
         const descBox = new St.BoxLayout({
-            vertical: true,
+            ...boxOrientation(),
             style_class: 'winv-dialog-desc-box',
             x_expand: true,
         });

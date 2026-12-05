@@ -7,7 +7,8 @@
         "47",
         "48",
         "49",
-        "50"
+        "50",
+        "51"
     ],
     "session-modes": [
         "user"
@@ -15,6 +16,6 @@
     "url": "https://github.com/Peterson047/winv",
     "settings-schema": "org.gnome.shell.extensions.winv",
     "gettext-domain": "winv",
-    "version": 3,
-    "version-name": "1.1.0"
+    "version": 4,
+    "version-name": "1.1.1"
 }

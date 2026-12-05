@@ -27,7 +27,9 @@ def activate(application):
 
     def report():
         start, end = buffer.get_bounds()
-        (root / 'target.json').write_text(json.dumps({'text': buffer.get_text(start, end, True), 'ack': last_command}))
+        temporary = root / 'target.json.tmp'
+        temporary.write_text(json.dumps({'text': buffer.get_text(start, end, True), 'ack': last_command}))
+        temporary.replace(root / 'target.json')
 
     buffer.connect('changed', lambda *_: report())
 

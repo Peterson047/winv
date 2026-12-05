@@ -5,6 +5,7 @@ import Pango from 'gi://Pango';
 import {gettext as _} from './i18n.js';
 import {KAOMOJI_GROUPS, SYMBOL_GROUPS} from './characterData.js';
 import {normalizeSearch} from './constants.js';
+import {boxOrientation} from './compat.js';
 
 export class CharacterView {
     constructor({kind, extension, onClosed}) {
@@ -23,7 +24,7 @@ export class CharacterView {
             overlay_scrollbars: true, hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC, visible: false,
         });
-        this._body = new St.BoxLayout({vertical: true, x_expand: true});
+        this._body = new St.BoxLayout({...boxOrientation(), x_expand: true});
         this.actor.set_child(this._body);
         return this.actor;
     }

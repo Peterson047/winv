@@ -276,7 +276,7 @@ stage_dir="$(mktemp -d "${TMPDIR:-/tmp}/winv-build.XXXXXX")"
 base_files=(metadata.json extension.js prefs.js stylesheet.css)
 extra_sources=(
     characterData.js characterView.js clipboardManager.js clipboardView.js
-    confirmDialog.js constants.js emoji.json emojiView.js i18n.js keyboard.js
+    compat.js confirmDialog.js constants.js emoji.json emojiView.js i18n.js keyboard.js
     keybindConflict.js panelIndicator.js registry.js winvView.js icons.js
     icons icon.svg LICENSE locale
 )
@@ -332,6 +332,7 @@ required = {
     'locale/es/LC_MESSAGES/winv.mo',
     'locale/zh_CN/LC_MESSAGES/winv.mo',
     'i18n.js',
+    'compat.js',
 }
 forbidden_prefixes = ('po/', 'tests/', 'docs/', '.git/', '.agents/', 'scripts/', 'dist/', 'public/')
 
@@ -370,4 +371,4 @@ PY
     sha256sum -c SHA256SUMS
 )
 
-printf 'Build 1.1.0: %s\n' "$zip_path"
+printf 'Build 1.1.1: %s\n' "$zip_path"
