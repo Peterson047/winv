@@ -57,6 +57,18 @@ export const WinVIndicator = GObject.registerClass({
             };
         }
 
+        // BoxPointer clamps itself to the monitor holding its source actor on
+        // every allocation, which would stop a drag at the monitor edge. Our
+        // position is already clamped, so apply it verbatim.
+        if (boxPointer && typeof boxPointer._reposition === 'function') {
+            this._origReposition = boxPointer._reposition;
+            boxPointer._reposition = allocationBox => {
+                this._origReposition.call(boxPointer, allocationBox);
+                if (this.menu?.sourceActor === this._cursorActor && this._popupPosition)
+                    allocationBox.set_origin(...this._popupPosition);
+            };
+        }
+
         // On close, restore the sourceActor to the button itself so the menu
         // doesn't try to position relative to a stale cursor location next time.
         this._menuOpenStateId = this.menu.connect('open-state-changed', (_m, isOpen) => {
@@ -106,11 +118,13 @@ export const WinVIndicator = GObject.registerClass({
             targetY = area.y + (area.height - popupH) / 2;
         }
 
-        // With St.Side.TOP and zero gap/rise, BoxPointer places resY at
-        // sourceBottomRight.y = anchorY + _cursorActor.height (1).
-        const anchorX = Math.round(targetX);
-        const anchorY = Math.max(area.y, Math.round(targetY) - 1);
-        this._cursorActor.set_position(anchorX, anchorY);
+        this._setPopupPosition(targetX, targetY);
+    }
+
+    _setPopupPosition(x, y) {
+        this._popupPosition = [Math.round(x), Math.round(y)];
+        // With St.Side.TOP and zero gap/rise, the popup starts right below the 1px-tall anchor.
+        this._cursorActor.set_position(this._popupPosition[0], this._popupPosition[1] - 1);
     }
 
     // Open the menu at the pointer with the given tab selected.
@@ -180,18 +194,26 @@ export const WinVIndicator = GObject.registerClass({
 
     refreshRecentEmojis() { this._content?.refreshRecentEmojis(); }
 
-    moveBy(dx, dy) {
-        if (!this.isOpen || !this._workArea) return;
-        const area = this._workArea;
-        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const margin = 8 * scale;
-        const [x, y] = this.menu.actor.get_transformed_position();
-        const [anchorX, anchorY] = this._cursorActor.get_position();
-        const nextX = Math.max(area.x + margin,
-            Math.min(x + dx, area.x + area.width - this.menu.actor.width - margin));
-        const nextY = Math.max(area.y + margin,
-            Math.min(y + dy, area.y + area.height - this.menu.actor.height - margin));
-        this._cursorActor.set_position(anchorX + nextX - x, anchorY + nextY - y);
+    // Top-left corner of the popup in stage coordinates.
+    get position() { return this._popupPosition; }
+
+    // Drag the popup to a stage position. Bounds span every monitor, so it can
+    // cross between them or rest half on each, as on Windows. With one monitor
+    // this is simply its work area.
+    moveTo(x, y) {
+        if (!this.isOpen) return;
+        const layout = Main.layoutManager;
+        const areas = layout.monitors.map(m => layout.getWorkAreaForMonitor(m.index));
+        if (!areas.length) return;
+        const margin = 8 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const minX = Math.min(...areas.map(a => a.x)) + margin;
+        const minY = Math.min(...areas.map(a => a.y)) + margin;
+        const maxX = Math.max(...areas.map(a => a.x + a.width)) - this.menu.actor.width - margin;
+        const maxY = Math.max(...areas.map(a => a.y + a.height)) - this.menu.actor.height - margin;
+        this._setPopupPosition(
+            Math.max(minX, Math.min(x, maxX)),
+            Math.max(minY, Math.min(y, maxY))
+        );
         this.menu._boxPointer.setPosition(this._cursorActor, 0);
     }
 
@@ -208,6 +230,10 @@ export const WinVIndicator = GObject.registerClass({
         if (this._origCalculateArrowSide && this.menu?._boxPointer) {
             this.menu._boxPointer._calculateArrowSide = this._origCalculateArrowSide;
             this._origCalculateArrowSide = null;
+        }
+        if (this._origReposition && this.menu?._boxPointer) {
+            this.menu._boxPointer._reposition = this._origReposition;
+            this._origReposition = null;
         }
         if (this._menuOpenStateId && this.menu) {
             this.menu.disconnect(this._menuOpenStateId);

@@ -301,14 +301,17 @@ export class WinvContent {
         this._dragPressId = actor.connect('button-press-event', (_a, event) => {
             if (this._destroyed || event.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
             if (!this._menu || !this._menu.isOpen) return Clutter.EVENT_PROPAGATE;
-            const menuActor = this._menu.actor;
-            if (!menuActor) return Clutter.EVENT_PROPAGATE;
+            if (!this.popup?.position) return Clutter.EVENT_PROPAGATE;
 
             const [startX, startY] = event.get_coords();
             this._cancelDrag();
             this._dragActor = actor;
             actor.add_style_pseudo_class('dragging');
             let lastX = startX, lastY = startY;
+            // Keep the grabbed point under the pointer, even after the popup
+            // was held back by a screen edge.
+            const [popupX, popupY] = this.popup.position;
+            const grabX = startX - popupX, grabY = startY - popupY;
 
             // Read pointer position only while dragging. GNOME 50's modal
             // gesture dispatch does not reliably forward motion/release through
@@ -321,7 +324,7 @@ export class WinvContent {
                     this._dragActor = null;
                     return GLib.SOURCE_REMOVE;
                 }
-                if (x !== lastX || y !== lastY) this.popup?.moveBy(x - lastX, y - lastY);
+                if (x !== lastX || y !== lastY) this.popup?.moveTo(x - grabX, y - grabY);
                 lastX = x;
                 lastY = y;
                 return GLib.SOURCE_CONTINUE;
