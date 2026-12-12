@@ -47,7 +47,7 @@ async function command(action, fields = {}) {
 async function screenshot(name) {
     const stream = Gio.File.new_for_path(`${root}/${name}.png`).replace(null, false, Gio.FileCreateFlags.NONE, null);
     const indicator = Main.extensionManager.lookup('winv@peterson047.github.io')?.stateObj?._indicator;
-    if (!['card-actions', 'drag-shadow', 'shortcut-conflicts', 'bottom-cursor'].includes(name) && indicator?.isOpen) {
+    if (!['card-actions', 'drag-shadow', 'drag-straddle', 'shortcut-conflicts', 'bottom-cursor'].includes(name) && indicator?.isOpen) {
         const actor = indicator.menu.actor;
         const [x, y] = actor.get_transformed_position();
         await new Shell.Screenshot().screenshot_area(Math.max(0, Math.floor(x)),
@@ -693,6 +693,33 @@ export default class RuntimeTest extends Extension {
         check(afterX - beforeX > 35 && afterY - beforeY > 25,
             `Actual drag failed: ${beforeX},${beforeY} -> ${afterX},${afterY}`);
         await screenshot('drag-shadow');
+
+        // Multi-monitor drag: rest across the boundary, cross over, come back.
+        const popup = ext._indicator.menu.actor;
+        const from = Main.layoutManager.monitors.find(m => m.x === 0);
+        const to = Main.layoutManager.monitors.find(m => m.x === from.x + from.width);
+        check(to, 'Multi-monitor drag needs two side-by-side monitors');
+        const dragTo = async (targetX, label) => {
+            const [px, py] = popup.get_transformed_position();
+            const [hx, hy] = liveContent._dragHandle.get_transformed_position();
+            const gx = hx + 30, gy = hy + liveContent._dragHandle.height / 2;
+            await movePointer(gx, gy);
+            pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
+            await wait(60);
+            for (let step = 1; step <= 4; step++)
+                await movePointer(gx + (targetX - px) * step / 4, gy);
+            await wait(60);
+            pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+            await wait(150);
+            const [endX, endY] = popup.get_transformed_position();
+            check(ext._indicator.isOpen, `${label}: popup closed`);
+            check(Math.abs(endX - targetX) <= 3 && Math.abs(endY - py) <= 3,
+                `${label}: expected ${targetX},${py}, got ${endX},${endY}`);
+        };
+        await dragTo(to.x - Math.round(popup.width / 2), 'Straddling monitors');
+        await screenshot('drag-straddle');
+        await dragTo(to.x + 200, 'Crossing to second monitor');
+        await dragTo(from.x + 300, 'Returning to first monitor');
 
         const [prefsX, prefsY] = liveContent._settingsButton.get_transformed_position();
         await movePointer(prefsX + liveContent._settingsButton.width / 2,

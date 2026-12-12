@@ -71,7 +71,7 @@ shell_major=${shell_major%%.*}
 printf '{"uuid":"winv-test@local","name":"WinV runtime tests","description":"Isolated tests","shell-version":["%s"],"version":1}\n' \
     "$shell_major" > "$extension_dir/$runner/metadata.json"
 
-shell_command=(gnome-shell "--mode=${WINV_TEST_SESSION_MODE:-user}" --headless --wayland --no-x11 --virtual-monitor=1280x900)
+shell_command=(gnome-shell "--mode=${WINV_TEST_SESSION_MODE:-user}" --headless --wayland --no-x11 --virtual-monitor=1280x900 --virtual-monitor=1280x900)
 if [ "${WINV_TEST_GDB:-0}" = 1 ]; then
     shell_command=(gdb --batch -ex run -ex 'bt 30' --args "${shell_command[@]}")
 fi
